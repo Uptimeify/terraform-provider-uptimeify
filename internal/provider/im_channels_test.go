@@ -464,13 +464,14 @@ func TestAccImOutboundIntegration(t *testing.T) {
 	})
 }
 
-// Acceptance: slack_app against a connected workspace. UPTIMEIFY_ACC_SLACK_WORKSPACE_ID = id of an
-// im_chat_workspace of the token's organization (website-monitoring seeds one; connecting a real
-// one needs the Slack OAuth flow). Nothing is sent to Slack on save.
+// Acceptance: slack_app against a connected workspace, looked up with uptimeify_im_chat_workspace by
+// its Slack team id (UPTIMEIFY_ACC_SLACK_TEAM_ID); UPTIMEIFY_ACC_SLACK_WORKSPACE_ID is its id, to
+// check the lookup. website-monitoring seeds one; connecting a real one needs the Slack OAuth flow.
+// Nothing is sent to Slack on save.
 func TestAccImOutboundSlackApp(t *testing.T) {
-	ws := os.Getenv("UPTIMEIFY_ACC_SLACK_WORKSPACE_ID")
-	if ws == "" {
-		t.Skip("UPTIMEIFY_ACC_SLACK_WORKSPACE_ID not set: slack_app needs a connected Slack workspace")
+	ws, team := os.Getenv("UPTIMEIFY_ACC_SLACK_WORKSPACE_ID"), os.Getenv("UPTIMEIFY_ACC_SLACK_TEAM_ID")
+	if ws == "" || team == "" {
+		t.Skip("UPTIMEIFY_ACC_SLACK_WORKSPACE_ID / UPTIMEIFY_ACC_SLACK_TEAM_ID not set: slack_app needs a connected Slack workspace")
 	}
 	accImTeam(t) // activates IM
 	name := fmt.Sprintf("tfacc-oba-%d", time.Now().Unix()%1_000_000)
@@ -478,13 +479,17 @@ func TestAccImOutboundSlackApp(t *testing.T) {
 	var id string
 	cfg := func(extra string) string {
 		return imProviderBlock() + fmt.Sprintf(`
+data "uptimeify_im_chat_workspace" "ws" {
+  external_team_id = %q
+}
+
 resource "uptimeify_im_outbound_integration" "app" {
   name         = %q
   type         = "slack_app"
-  workspace_id = %s
+  workspace_id = data.uptimeify_im_chat_workspace.ws.id
 %s
 }
-`, name, ws, extra)
+`, team, name, extra)
 	}
 	step1 := cfg(`  channel_id                    = "C0TFACC01"
   read_only                     = true

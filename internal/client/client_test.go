@@ -170,3 +170,16 @@ func TestListsUseEnvelope(t *testing.T) {
 		t.Fatalf("customers %+v, %v", customers, err)
 	}
 }
+
+func TestListIMChatWorkspaces(t *testing.T) {
+	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RequestURI() != "/api/im/chat/workspaces" {
+			t.Errorf("unexpected request %s", r.URL.RequestURI())
+		}
+		_, _ = w.Write([]byte(`{"items":[{"id":4,"platform":"slack","name":null,"externalTeamId":"T1","createdAt":"a"}],"total":1,"page":1,"perPage":1,"slackAvailable":true}`))
+	})
+	ws, err := c.ListIMChatWorkspaces(context.Background())
+	if err != nil || len(ws) != 1 || ws[0].ID != 4 || ws[0].ExternalTeamID != "T1" || ws[0].Name != nil {
+		t.Fatalf("got %+v, %v", ws, err)
+	}
+}

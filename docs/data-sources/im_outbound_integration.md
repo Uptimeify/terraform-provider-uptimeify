@@ -60,4 +60,4 @@ output "jira_project" {
 - `thread_comment_sync` (Boolean) `slack_app`: replies of linked users in the thread of an incident card are stored as timeline comments (needs the Events subscription of the Slack app). Default `false`.
 - `type` (String) `slack`, `slack_app`, `teams`, `discord`, `mattermost`, `googlechat`, `jira`, `linear`, `pagerduty_v2`, `opsgenie` or `webhook`. Changing it replaces the integration.
 - `updated_at` (String)
-- `workspace_id` (Number) `slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required.
+- `workspace_id` (Number) `slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required. Look it up with the `uptimeify_im_chat_workspace` data source.

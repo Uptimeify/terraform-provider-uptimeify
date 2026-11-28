@@ -218,7 +218,7 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"tells whether one is stored. A stored secret cannot be cleared by removing it from the configuration (the " +
 			"API keeps it); replace the integration instead. `slack_app` posts through a Slack workspace that an org " +
 			"admin connected in the Uptimeify UI (OAuth); Terraform cannot connect one, it only references it by " +
-			"`workspace_id`. Import with the numeric id.",
+			"`workspace_id` (look it up with the `uptimeify_im_chat_workspace` data source). Import with the numeric id.",
 		Attributes: map[string]schema.Attribute{
 			"id":              schema.StringAttribute{Computed: true, PlanModifiers: keep, Description: "Numeric integration id."},
 			"organization_id": schema.Int64Attribute{Computed: true, PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
@@ -262,7 +262,8 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"minimal_payload": flag("`slack`/`teams`/`discord`/`mattermost`/`googlechat`: the message carries only severity, " +
 				"title, event kind and link (no team, status, comment text, values or actor)."),
 			"workspace_id": schema.Int64Attribute{Optional: true, Validators: []validator.Int64{int64validator.AtLeast(1)},
-				Description: "`slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required."},
+				Description: "`slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required. " +
+					"Look it up with the `uptimeify_im_chat_workspace` data source."},
 			"channel_id": schema.StringAttribute{Optional: true,
 				Validators:  []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^[CG][A-Z0-9]{2,20}$`), "must be a Slack channel id (C... or G...)")},
 				Description: "`slack_app`: Slack channel id (starts with `C` or `G`), not the channel name, required."},

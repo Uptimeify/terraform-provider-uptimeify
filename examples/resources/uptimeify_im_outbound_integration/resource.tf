@@ -39,12 +39,16 @@ variable "webhook_signing_secret" {
 }
 
 # Post sev1 incidents to a Slack channel through the Uptimeify Slack app. The workspace is connected
-# once in the Uptimeify UI (Slack OAuth); its id is shown there. sev1 incidents also get their own
-# private channel.
+# once in the Uptimeify UI (Slack OAuth) and looked up by its Slack team id. sev1 incidents also get
+# their own private channel.
+data "uptimeify_im_chat_workspace" "ops" {
+  external_team_id = "T024BE7LD"
+}
+
 resource "uptimeify_im_outbound_integration" "slack_app" {
   name                          = "Slack #incidents"
   type                          = "slack_app"
-  workspace_id                  = 3
+  workspace_id                  = data.uptimeify_im_chat_workspace.ops.id
   channel_id                    = "C0123ABCD"
   filter_severities             = ["sev1"]
   incident_channel_min_severity = "sev1"

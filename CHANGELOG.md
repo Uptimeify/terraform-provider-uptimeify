@@ -9,3 +9,8 @@
   `linear_team_id` (`linear`, with `api_key_wo`), and the read-only flags `has_signing_secret` and
   `has_inbound_token`. A `slack_app` integration needs a Slack workspace connected in the Uptimeify
   UI; Terraform references it by `workspace_id`.
+- New data source `uptimeify_im_chat_workspace`: looks up a connected Slack workspace by
+  `external_team_id` and/or `name` (fails on no or several matches), so `workspace_id` of a
+  `slack_app` integration no longer has to be hard-coded. Attributes `id`, `platform`,
+  `external_team_id`, `name`, `created_at`; the bot token is never returned. Needs
+  `GET /api/im/chat/workspaces` (any Uptimeify version that offers `slack_app`).

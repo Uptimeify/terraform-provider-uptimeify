@@ -3,12 +3,12 @@
 page_title: "uptimeify_im_outbound_integration Resource - uptimeify"
 subcategory: ""
 description: |-
-  An Incident Management outbound integration: forwards incident events to Slack (incoming webhook or the Uptimeify Slack app), Microsoft Teams, Discord, Mattermost, Google Chat, Jira, Linear, PagerDuty (Events v2), Opsgenie or a generic webhook. Incident Management must be active for the organization. URLs, tokens, keys and header values are secrets the API never returns, so they are write-only here; has_* tells whether one is stored. A stored secret cannot be cleared by removing it from the configuration (the API keeps it); replace the integration instead. slack_app posts through a Slack workspace that an org admin connected in the Uptimeify UI (OAuth); Terraform cannot connect one, it only references it by workspace_id. Import with the numeric id.
+  An Incident Management outbound integration: forwards incident events to Slack (incoming webhook or the Uptimeify Slack app), Microsoft Teams, Discord, Mattermost, Google Chat, Jira, Linear, PagerDuty (Events v2), Opsgenie or a generic webhook. Incident Management must be active for the organization. URLs, tokens, keys and header values are secrets the API never returns, so they are write-only here; has_* tells whether one is stored. A stored secret cannot be cleared by removing it from the configuration (the API keeps it); replace the integration instead. slack_app posts through a Slack workspace that an org admin connected in the Uptimeify UI (OAuth); Terraform cannot connect one, it only references it by workspace_id (look it up with the uptimeify_im_chat_workspace data source). Import with the numeric id.
 ---
 
 # uptimeify_im_outbound_integration (Resource)
 
-An Incident Management outbound integration: forwards incident events to Slack (incoming webhook or the Uptimeify Slack app), Microsoft Teams, Discord, Mattermost, Google Chat, Jira, Linear, PagerDuty (Events v2), Opsgenie or a generic webhook. Incident Management must be active for the organization. URLs, tokens, keys and header values are secrets the API never returns, so they are write-only here; `has_*` tells whether one is stored. A stored secret cannot be cleared by removing it from the configuration (the API keeps it); replace the integration instead. `slack_app` posts through a Slack workspace that an org admin connected in the Uptimeify UI (OAuth); Terraform cannot connect one, it only references it by `workspace_id`. Import with the numeric id.
+An Incident Management outbound integration: forwards incident events to Slack (incoming webhook or the Uptimeify Slack app), Microsoft Teams, Discord, Mattermost, Google Chat, Jira, Linear, PagerDuty (Events v2), Opsgenie or a generic webhook. Incident Management must be active for the organization. URLs, tokens, keys and header values are secrets the API never returns, so they are write-only here; `has_*` tells whether one is stored. A stored secret cannot be cleared by removing it from the configuration (the API keeps it); replace the integration instead. `slack_app` posts through a Slack workspace that an org admin connected in the Uptimeify UI (OAuth); Terraform cannot connect one, it only references it by `workspace_id` (look it up with the `uptimeify_im_chat_workspace` data source). Import with the numeric id.
 
 ## Example Usage
 
@@ -54,12 +54,16 @@ variable "webhook_signing_secret" {
 }
 
 # Post sev1 incidents to a Slack channel through the Uptimeify Slack app. The workspace is connected
-# once in the Uptimeify UI (Slack OAuth); its id is shown there. sev1 incidents also get their own
-# private channel.
+# once in the Uptimeify UI (Slack OAuth) and looked up by its Slack team id. sev1 incidents also get
+# their own private channel.
+data "uptimeify_im_chat_workspace" "ops" {
+  external_team_id = "T024BE7LD"
+}
+
 resource "uptimeify_im_outbound_integration" "slack_app" {
   name                          = "Slack #incidents"
   type                          = "slack_app"
-  workspace_id                  = 3
+  workspace_id                  = data.uptimeify_im_chat_workspace.ops.id
   channel_id                    = "C0123ABCD"
   filter_severities             = ["sev1"]
   incident_channel_min_severity = "sev1"
@@ -121,7 +125,7 @@ resource "uptimeify_im_outbound_integration" "signed_hook" {
 - `team_id` (Number) Owning team; unset = organization-wide (needs an org admin).
 - `thread_comment_sync` (Boolean) `slack_app`: replies of linked users in the thread of an incident card are stored as timeline comments (needs the Events subscription of the Slack app). Default `false`.
 - `webhook_url_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `slack`/`teams`/`discord`/`mattermost`/`googlechat`/`webhook`: target URL (public http(s)), required. Write-only: sent on create and whenever `secrets_wo_version` changes.
-- `workspace_id` (Number) `slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required.
+- `workspace_id` (Number) `slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required. Look it up with the `uptimeify_im_chat_workspace` data source.
 
 ### Read-Only
 
