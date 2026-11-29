@@ -143,6 +143,7 @@ func (p *uptimeifyProvider) DataSources(context.Context) []func() datasource.Dat
 		NewImRoutingRuleDataSource,
 		NewImChannelDataSource,
 		NewImOutboundDataSource,
+		NewImChatWorkspaceDataSource,
 		NewImOnCallDataSource,
 		NewStatusPageDataSource,
 		NewImStatuspageRuleDataSource,

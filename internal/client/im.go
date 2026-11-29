@@ -305,3 +305,18 @@ func (c *Client) FindUserByEmail(ctx context.Context, email string) (*User, erro
 	}
 	return nil, &APIError{StatusCode: http.StatusNotFound, StatusMessage: "no visible user with email " + email}
 }
+
+// IMChatWorkspace is one row of GET /api/im/chat/workspaces (server/lib/api-contract/im-chat.ts).
+// The API never returns the bot token or other installation data.
+type IMChatWorkspace struct {
+	ID             int64   `json:"id"`
+	Platform       string  `json:"platform"`
+	Name           *string `json:"name"`
+	ExternalTeamID string  `json:"externalTeamId"`
+	CreatedAt      string  `json:"createdAt"`
+}
+
+func (c *Client) ListIMChatWorkspaces(ctx context.Context) ([]IMChatWorkspace, error) {
+	var env itemsEnvelope[IMChatWorkspace]
+	return env.Items, c.Do(ctx, http.MethodGet, imPath("chat/workspaces"), nil, &env)
+}
