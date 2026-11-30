@@ -22,6 +22,9 @@ resource "uptimeify_im_team" "platform" {
   engagement_report_enabled     = true
   engagement_report_day_of_week = 1
   engagement_report_time        = "08:30"
+
+  # Conference link shown as a button on every incident of the team.
+  bridge_url = "https://meet.example.com/platform-bridge"
 }
 ```
 
@@ -35,6 +38,7 @@ resource "uptimeify_im_team" "platform" {
 ### Optional
 
 - `analytics_enabled` (Boolean) Default `false`.
+- `bridge_url` (String) Conference link (Teams, Meet, Zoom, ...) shown as a button on every incident of the team unless the incident has its own. https only, at most 2000 characters, no credentials. Write it as the API stores it: lowercase host and at least the path `/` (`https://meet.example.com/abc`, not `https://Meet.example.com`). Unset = none.
 - `engagement_report_day_of_week` (Number) ISO weekday 1 (Monday) to 7.
 - `engagement_report_enabled` (Boolean) Default `false`.
 - `engagement_report_time` (String) `HH:mm`.

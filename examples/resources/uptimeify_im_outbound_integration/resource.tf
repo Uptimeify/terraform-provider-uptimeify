@@ -72,3 +72,45 @@ resource "uptimeify_im_outbound_integration" "signed_hook" {
   signing_secret_wo  = var.webhook_signing_secret
   secrets_wo_version = 1
 }
+
+variable "zammad_api_token" {
+  type      = string
+  sensitive = true
+}
+
+variable "autotask_api_secret" {
+  type      = string
+  sensitive = true
+}
+
+variable "autotask_integration_code" {
+  type      = string
+  sensitive = true
+}
+
+# One Zammad ticket per sev1/sev2 incident, a note per later event.
+resource "uptimeify_im_outbound_integration" "zammad" {
+  name              = "Zammad Support"
+  type              = "zammad"
+  base_url          = "https://support.example.com"
+  zammad_group      = "Users"
+  zammad_customer   = "monitoring@example.com"
+  filter_severities = ["sev1", "sev2"]
+  api_token_wo      = var.zammad_api_token
+}
+
+# Autotask: picklist and status ids differ per tenant, so they are set explicitly.
+resource "uptimeify_im_outbound_integration" "autotask" {
+  name                   = "Autotask"
+  type                   = "autotask"
+  base_url               = "https://webservices3.autotask.net/atservicesrest"
+  autotask_username      = "uptimeify@example.com"
+  autotask_company_id    = "0"
+  autotask_ticket_status = "1"
+  autotask_priority      = "2"
+  autotask_note_type     = "1"
+  autotask_note_publish  = "1"
+  closed_status          = "5"
+  api_secret_wo          = var.autotask_api_secret
+  integration_code_wo    = var.autotask_integration_code
+}

@@ -92,6 +92,7 @@ type Organization struct {
 	EmailLanguage               *string               `json:"emailLanguage" tfsdk:"email_language"`
 	BillingEmail                *string               `json:"billingEmail" tfsdk:"billing_email"`
 	ContractEmail               *string               `json:"contractEmail" tfsdk:"contract_email"`
+	MonitoringUserAgent         *string               `json:"monitoringUserAgent" tfsdk:"monitoring_user_agent"`
 	BillingCycle                *string               `json:"billingCycle" tfsdk:"billing_cycle"`
 	PaymentMethod               *string               `json:"paymentMethod" tfsdk:"payment_method"`
 	DefaultNotificationChannels *NotificationChannels `json:"defaultNotificationChannels" tfsdk:"default_notification_channels"`

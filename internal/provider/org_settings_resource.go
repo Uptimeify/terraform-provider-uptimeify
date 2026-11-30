@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"regexp"
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -50,6 +51,7 @@ type orgSettingsModel struct {
 	VatID                           types.String `tfsdk:"vat_id"`
 	BillingEmail                    types.String `tfsdk:"billing_email"`
 	ContractEmail                   types.String `tfsdk:"contract_email"`
+	MonitoringUserAgent             types.String `tfsdk:"monitoring_user_agent"`
 	RequireMfaAdmins                types.Bool   `tfsdk:"require_mfa_admins"`
 	RequireMfaEditors               types.Bool   `tfsdk:"require_mfa_editors"`
 	RequireMfaReadonly              types.Bool   `tfsdk:"require_mfa_readonly"`
@@ -72,6 +74,7 @@ func (m *orgSettingsModel) fromAPI(ctx context.Context, o *client.Organization) 
 	m.VatID = types.StringPointerValue(o.VatID)
 	m.BillingEmail = types.StringPointerValue(o.BillingEmail)
 	m.ContractEmail = types.StringPointerValue(o.ContractEmail)
+	m.MonitoringUserAgent = types.StringPointerValue(o.MonitoringUserAgent)
 	m.RequireMfaAdmins = types.BoolPointerValue(o.RequireMfaAdmins)
 	m.RequireMfaEditors = types.BoolPointerValue(o.RequireMfaEditors)
 	m.RequireMfaReadonly = types.BoolPointerValue(o.RequireMfaReadonly)
@@ -127,6 +130,10 @@ func (r *orgSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"contract_email": str("Address that receives notices of changes to the terms, the DPA and the privacy policy "+
 				"(admins only). While none is stored every admin receives them; going back to that (null) is not possible here.",
 				stringvalidator.LengthAtMost(320)),
+			"monitoring_user_agent": str("User-Agent header every check of the organization sends instead of the Uptimeify "+
+				"default (admins only). Printable ASCII, 1 to 200 characters, no surrounding spaces. Going back to the default "+
+				"(null) is not possible here.", stringvalidator.RegexMatches(
+				regexp.MustCompile(`^[\x21-\x7E]([\x20-\x7E]{0,198}[\x21-\x7E])?$`), "must be printable ASCII, 1 to 200 characters, no surrounding spaces")),
 			"require_mfa_admins":    mfa("admins"),
 			"require_mfa_editors":   mfa("team editors"),
 			"require_mfa_readonly":  mfa("team readonly members"),
@@ -222,6 +229,7 @@ func (r *orgSettingsResource) apply(ctx context.Context, plan *orgSettingsModel)
 	diags.Append(setObj(ctx, patch, "defaultNotificationChannels", plan.DefaultNotificationChannels, stored.DefaultNotificationChannels, &client.NotificationChannels{})...)
 	diags.Append(setObj(ctx, patch, "defaultNotificationTargets", plan.DefaultNotificationTargets, stored.DefaultNotificationTargets, &client.NotificationTargets{})...)
 	setStr(patch, "contractEmail", plan.ContractEmail, cur.ContractEmail)
+	setStr(patch, "monitoringUserAgent", plan.MonitoringUserAgent, cur.MonitoringUserAgent)
 	if v := plan.DefaultNotificationRules; !v.IsNull() && !v.IsUnknown() && !v.Equal(stored.DefaultNotificationRules) {
 		rules := map[string]map[string]bool{}
 		diags.Append(v.ElementsAs(ctx, &rules, false)...)

@@ -146,6 +146,54 @@ func TestImOutboundNewTypesConfig(t *testing.T) {
 	}
 }
 
+// Unit: the ticket-system types send their own keys only, secrets under the API names, a removed
+// optional id as null; ValidateConfig-relevant ownership comes from ticketFields.
+func TestImOutboundTicketTypes(t *testing.T) {
+	ctx := context.Background()
+	at := outboundTestModel("autotask")
+	at.BaseURL, at.AutotaskUsername = types.StringValue("https://webservices3.autotask.net/atservicesrest"), types.StringValue("api@example.com")
+	at.AutotaskCompanyID, at.AutotaskTicketStatus, at.AutotaskPriority = types.StringValue("1"), types.StringValue("2"), types.StringValue("3")
+	at.AutotaskNoteType, at.AutotaskNotePublish, at.AckStatus = types.StringValue("4"), types.StringValue("5"), types.StringValue("6")
+	at.ZammadGroup = types.StringValue("Users") // not an autotask key, never sent
+	at.APISecretWO, at.IntegrationCodeWO = types.StringValue("sec"), types.StringValue("code")
+	if got := mustJSON(t, plainOutboundConfig(&at.imOutboundModel, &imOutboundModel{})); got != `{"ackStatus":"6","autotaskCompanyId":"1","autotaskNotePublish":"5","autotaskNoteType":"4","autotaskPriority":"3","autotaskTicketStatus":"2","autotaskUsername":"api@example.com","baseUrl":"https://webservices3.autotask.net/atservicesrest"}` {
+		t.Errorf("autotask create: %s", got)
+	}
+	if got := mustJSON(t, outboundSecrets(ctx, &at)); got != `{"apiSecret":"sec","integrationCode":"code"}` {
+		t.Errorf("autotask secrets: %s", got)
+	}
+
+	halo := outboundTestModel("halopsa")
+	halo.HaloTicketTypeID, halo.ClosedStatus = types.StringValue("12"), types.StringValue("9")
+	plan := halo
+	plan.HaloTicketTypeID, plan.ClosedStatus = types.StringNull(), types.StringValue("8")
+	if got := mustJSON(t, outboundPatch(ctx, &plan, &halo, &plan)); got != `{"config":{"closedStatus":"8","haloTicketTypeId":null}}` {
+		t.Errorf("halopsa patch: %s", got)
+	}
+	plan.SecretsWOVersion, plan.ClientSecretWO = types.Int64Value(2), types.StringValue("cs")
+	if got := mustJSON(t, outboundPatch(ctx, &plan, &halo, &plan)); got != `{"config":{"clientSecret":"cs","closedStatus":"8","haloTicketTypeId":null}}` {
+		t.Errorf("halopsa secret bump: %s", got)
+	}
+
+	cw, api := "C1", "pub"
+	var m imOutboundModel
+	m.fromAPI(&client.ImOutbound{ID: 1, Type: "connectwise", Config: client.ImOutboundConfig{CwCompanyID: &cw, CwPublicKey: &api, HasPrivateKey: true}})
+	if m.CwCompanyID.ValueString() != "C1" || m.CwPublicKey.ValueString() != "pub" || !m.HasPrivateKey.ValueBool() || !m.CwBoardID.IsNull() || !m.ZammadGroup.IsNull() {
+		t.Errorf("connectwise fromAPI: %+v", m)
+	}
+
+	for name, f := range ticketFields {
+		if outboundFieldTypes[name] == nil || plainAPIKeys[name] != f.api || snake(f.api) != name {
+			t.Errorf("%s: not registered or attribute name is not the snake_case of %s", name, f.api)
+		}
+	}
+	for _, typ := range []string{"zammad", "zendesk", "halopsa", "topdesk", "autotask", "connectwise"} {
+		if !slices.Contains(client.ImOutboundTypes, typ) {
+			t.Errorf("type %s missing", typ)
+		}
+	}
+}
+
 // Unit: absent switches read as false, so an import of an integration that never set them is clean.
 func TestImOutboundFromAPISwitches(t *testing.T) {
 	yes, ws, sev := true, int64(4), "sev1"
@@ -293,9 +341,12 @@ func TestAccImChannel(t *testing.T) {
 func imOutboundConfig(team int64, name string, step int) string {
 	kinds, sev, active, ver, hook, on := `["incident_created", "resolved"]`, `["sev1"]`, "true", 1, "a", "true"
 	linTeam := "9cfb482a-81e3-4154-b5b9-2c805e70a02d"
+	// ticket systems: step 2 changes a plain field, drops the optional ids and resends the secrets
+	zgroup, haloOpt, ack := "Users", `halo_ticket_type_id = "31"`+"\n  halo_customer_id = \"12\"", "21"
 	if step == 2 {
 		kinds, sev, active, ver, hook, on = `["resolved"]`, `["sev1", "sev2"]`, "false", 2, "b", "false"
 		linTeam = "1d2c3b4a-0000-4000-8000-00000000abcd"
+		zgroup, haloOpt, ack = "Ops", "", "22"
 	}
 	return imProviderBlock() + fmt.Sprintf(`
 resource "uptimeify_im_outbound_integration" "hook" {
@@ -349,8 +400,76 @@ resource "uptimeify_im_outbound_integration" "pd" {
   routing_key_wo = "tfacc-routing-key"
 }
 
+resource "uptimeify_im_outbound_integration" "zammad" {
+  name               = "%[2]s-zammad"
+  type               = "zammad"
+  base_url           = "https://tfacc.zammad.example.com"
+  zammad_group       = "%[10]s"
+  zammad_customer    = "tfacc@example.com"
+  api_token_wo       = "tfacc-zammad-token-%[7]s"
+  secrets_wo_version = %[6]d
+}
+
+resource "uptimeify_im_outbound_integration" "zendesk" {
+  name         = "%[2]s-zendesk"
+  type         = "zendesk"
+  base_url     = "https://tfacc.zendesk.com"
+  email        = "agent@example.com"
+  api_token_wo = "tfacc-zendesk-token"
+}
+
+resource "uptimeify_im_outbound_integration" "halo" {
+  name               = "%[2]s-halo"
+  type               = "halopsa"
+  base_url           = "https://tfacc.halopsa.com"
+  halo_client_id     = "tfacc-client"
+  halo_outcome       = "Private Note"
+  %[11]s
+  ack_status         = "%[12]s"
+  client_secret_wo   = "tfacc-halo-secret-%[7]s"
+  secrets_wo_version = %[6]d
+}
+
+resource "uptimeify_im_outbound_integration" "topdesk" {
+  name                 = "%[2]s-topdesk"
+  type                 = "topdesk"
+  base_url             = "https://tfacc.topdesk.net"
+  topdesk_login        = "tfacc-api"
+  topdesk_caller_email = "caller@example.com"
+  ack_status           = "In progress"
+  closed_status        = "Closed"
+  api_token_wo         = "tfacc-topdesk-token"
+}
+
+resource "uptimeify_im_outbound_integration" "autotask" {
+  name                   = "%[2]s-autotask"
+  type                   = "autotask"
+  base_url               = "https://webservices3.autotask.net/atservicesrest"
+  autotask_username      = "tfacc@example.com"
+  autotask_company_id    = "0"
+  autotask_ticket_status = "1"
+  autotask_priority      = "2"
+  autotask_note_type     = "1"
+  autotask_note_publish  = "1"
+  closed_status          = "5"
+  api_secret_wo          = "tfacc-autotask-secret"
+  integration_code_wo    = "tfacc-autotask-code"
+}
+
+resource "uptimeify_im_outbound_integration" "cw" {
+  name              = "%[2]s-cw"
+  type              = "connectwise"
+  base_url          = "https://api-eu.myconnectwise.net/v4_6_release/apis/3.0"
+  cw_company_id     = "tfacc"
+  cw_public_key     = "tfacc-public"
+  cw_client_id      = "00000000-0000-4000-8000-000000000001"
+  cw_board_id       = "1"
+  cw_company_rec_id = "250"
+  private_key_wo    = "tfacc-cw-private"
+}
+
 data "uptimeify_im_outbound_integration" "by_name" { name = uptimeify_im_outbound_integration.hook.name }
-`, team, name, kinds, sev, active, ver, hook, on, linTeam)
+`, team, name, kinds, sev, active, ver, hook, on, linTeam, zgroup, haloOpt, ack)
 }
 
 func TestAccImOutboundIntegration(t *testing.T) {
@@ -359,8 +478,10 @@ func TestAccImOutboundIntegration(t *testing.T) {
 	ids := map[string]string{}
 	const h, j, p = "uptimeify_im_outbound_integration.hook", "uptimeify_im_outbound_integration.jira", "uptimeify_im_outbound_integration.pd"
 	const mm, gc, lin = "uptimeify_im_outbound_integration.mm", "uptimeify_im_outbound_integration.gc", "uptimeify_im_outbound_integration.lin"
+	const zm, zd, halo = "uptimeify_im_outbound_integration.zammad", "uptimeify_im_outbound_integration.zendesk", "uptimeify_im_outbound_integration.halo"
+	const td, at, cw = "uptimeify_im_outbound_integration.topdesk", "uptimeify_im_outbound_integration.autotask", "uptimeify_im_outbound_integration.cw"
 	capture := func(st *terraform.State) error {
-		for _, r := range []string{h, j, p, mm, gc, lin} {
+		for _, r := range []string{h, j, p, mm, gc, lin, zm, zd, halo, td, at, cw} {
 			ids[r] = st.RootModule().Resources[r].Primary.ID
 		}
 		return nil
@@ -406,6 +527,24 @@ func TestAccImOutboundIntegration(t *testing.T) {
 					tfresource.TestCheckResourceAttr(lin, "has_api_key", "true"),
 					tfresource.TestCheckResourceAttr(lin, "linear_team_id", "9cfb482a-81e3-4154-b5b9-2c805e70a02d"),
 					tfresource.TestCheckNoResourceAttr(lin, "api_key_wo"),
+					tfresource.TestCheckResourceAttr(zm, "has_api_token", "true"),
+					tfresource.TestCheckResourceAttr(zm, "zammad_group", "Users"),
+					tfresource.TestCheckResourceAttr(zm, "has_inbound_token", "false"),
+					tfresource.TestCheckResourceAttr(zd, "has_api_token", "true"),
+					tfresource.TestCheckResourceAttr(zd, "email", "agent@example.com"),
+					tfresource.TestCheckResourceAttr(halo, "has_client_secret", "true"),
+					tfresource.TestCheckResourceAttr(halo, "halo_ticket_type_id", "31"),
+					tfresource.TestCheckResourceAttr(halo, "halo_customer_id", "12"),
+					tfresource.TestCheckResourceAttr(halo, "ack_status", "21"),
+					tfresource.TestCheckNoResourceAttr(halo, "client_secret_wo"),
+					tfresource.TestCheckResourceAttr(td, "has_api_token", "true"),
+					tfresource.TestCheckResourceAttr(td, "closed_status", "Closed"),
+					tfresource.TestCheckResourceAttr(td, "topdesk_caller_email", "caller@example.com"),
+					tfresource.TestCheckResourceAttr(at, "has_api_secret", "true"),
+					tfresource.TestCheckResourceAttr(at, "has_integration_code", "true"),
+					tfresource.TestCheckResourceAttr(at, "autotask_company_id", "0"),
+					tfresource.TestCheckResourceAttr(cw, "has_private_key", "true"),
+					tfresource.TestCheckResourceAttr(cw, "cw_company_rec_id", "250"),
 					capture,
 				),
 			},
@@ -422,8 +561,14 @@ func TestAccImOutboundIntegration(t *testing.T) {
 					tfresource.TestCheckResourceAttr(h, "has_signing_secret", "true"),
 					tfresource.TestCheckResourceAttr(mm, "minimal_payload", "false"),
 					tfresource.TestCheckResourceAttr(lin, "linear_team_id", "1d2c3b4a-0000-4000-8000-00000000abcd"),
+					tfresource.TestCheckResourceAttr(zm, "zammad_group", "Ops"),
+					tfresource.TestCheckResourceAttr(zm, "has_api_token", "true"),
+					tfresource.TestCheckNoResourceAttr(halo, "halo_ticket_type_id"),
+					tfresource.TestCheckNoResourceAttr(halo, "halo_customer_id"),
+					tfresource.TestCheckResourceAttr(halo, "ack_status", "22"),
+					tfresource.TestCheckResourceAttr(halo, "has_client_secret", "true"),
 					func(st *terraform.State) error {
-						for _, r := range []string{h, mm, lin} {
+						for _, r := range []string{h, mm, lin, zm, halo} {
 							if st.RootModule().Resources[r].Primary.ID != ids[r] {
 								return fmt.Errorf("%s was replaced", r)
 							}
@@ -436,6 +581,12 @@ func TestAccImOutboundIntegration(t *testing.T) {
 			{ResourceName: j, ImportState: true, ImportStateVerify: true},
 			{ResourceName: mm, ImportState: true, ImportStateVerify: true},
 			{ResourceName: lin, ImportState: true, ImportStateVerify: true},
+			{ResourceName: zm, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"secrets_wo_version"}},
+			{ResourceName: zd, ImportState: true, ImportStateVerify: true},
+			{ResourceName: halo, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"secrets_wo_version"}},
+			{ResourceName: td, ImportState: true, ImportStateVerify: true},
+			{ResourceName: at, ImportState: true, ImportStateVerify: true},
+			{ResourceName: cw, ImportState: true, ImportStateVerify: true},
 			{ // field drift: minimal_payload switched on outside Terraform -> plan not empty
 				PreConfig: func() {
 					accPreCheck(t)

@@ -24,6 +24,11 @@ var (
 	hhmmRe      = regexp.MustCompile(`^([01]\d|2[0-3]):[0-5]\d$`)
 	hhmm        = stringvalidator.RegexMatches(hhmmRe, `must be "HH:mm", 00:00 to 23:59`)
 	isoWeekday  = int64validator.Between(1, 7)
+	// bridgeURL: https, lowercase host, a path, at most 2000 characters. The API stores the
+	// WHATWG-normalized URL (bridge-url.ts), so a value outside this form would read back changed.
+	// ponytail: percent-encoding and an explicit :443 are still normalized by the API; not checked here.
+	bridgeURL = stringvalidator.All(stringvalidator.LengthAtMost(2000), stringvalidator.RegexMatches(
+		regexp.MustCompile(`^https://[a-z0-9.-]+(:\d+)?/\S*$`), "must be an https URL with lowercase host and a path, e.g. https://meet.example.com/abc"))
 )
 
 // parseTwoIDs reads an import id "<a>/<b>" of two positive integers.

@@ -37,6 +37,7 @@ output "organization_name" {
 - `deletion_due_at` (String)
 - `email_language` (String)
 - `id` (Number) The ID of this resource.
+- `monitoring_user_agent` (String)
 - `name` (String)
 - `payment_method` (String)
 - `postal_code` (String)

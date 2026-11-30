@@ -23,6 +23,7 @@
     "status"
   ],
   "PATCH /api/dns-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "customerId",
@@ -34,6 +35,7 @@
     "timeoutSeconds"
   ],
   "PATCH /api/ftp-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -48,6 +50,7 @@
     "timeoutSeconds"
   ],
   "PATCH /api/icmp-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "config",
@@ -140,6 +143,7 @@
   ],
   "PATCH /api/im/teams/{id}": [
     "analyticsEnabled",
+    "bridgeUrl",
     "engagementReportDayOfWeek",
     "engagementReportEnabled",
     "engagementReportTime",
@@ -174,6 +178,7 @@
     "repeatsStopMode"
   ],
   "PATCH /api/imap-pop-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -218,6 +223,7 @@
     "defaultNotificationChannels",
     "defaultNotificationRules",
     "defaultNotificationTargets",
+    "monitoringUserAgent",
     "name",
     "postalCode",
     "quotaAutoUpgradeEnabled",
@@ -285,6 +291,7 @@
     "themeSecondary"
   ],
   "PATCH /api/smtp-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -299,6 +306,7 @@
     "timeoutSeconds"
   ],
   "PATCH /api/ssh-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -393,6 +401,7 @@
     "name"
   ],
   "PATCH /api/tcp-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "config",
@@ -406,6 +415,7 @@
     "timeoutSeconds"
   ],
   "PATCH /api/websites/{id}": [
+    "allowPaidQuotaUpgrade",
     "checkInterval",
     "expectedState",
     "managementType",
@@ -438,6 +448,7 @@
   ],
   "POST /api/dns-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "customerId",
@@ -450,6 +461,7 @@
   ],
   "POST /api/ftp-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -464,6 +476,7 @@
   ],
   "POST /api/icmp-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "customerId",
@@ -533,6 +546,7 @@
   ],
   "POST /api/im/teams": [
     "analyticsEnabled",
+    "bridgeUrl",
     "engagementReportDayOfWeek",
     "engagementReportEnabled",
     "engagementReportTime",
@@ -593,6 +607,7 @@
   ],
   "POST /api/imap-pop-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -668,6 +683,7 @@
   ],
   "POST /api/smtp-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -682,6 +698,7 @@
   ],
   "POST /api/ssh-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "checkMode",
@@ -750,6 +767,7 @@
   ],
   "POST /api/tcp-monitors": [
     "allowDuplicate",
+    "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
     "checkInterval",
     "config",

@@ -24,6 +24,9 @@ resource "uptimeify_organization_settings" "this" {
   # Notices of changes to the terms, the DPA and the privacy policy go here instead of to every admin.
   contract_email = "legal@example.com"
 
+  # User-Agent header of every check (e.g. to allow-list the checks in a WAF).
+  monitoring_user_agent = "ExampleMonitor/1.0 (+https://example.com/monitoring)"
+
   default_notification_channels = {
     email        = true
     sms          = false
@@ -52,6 +55,7 @@ resource "uptimeify_organization_settings" "this" {
 - `default_notification_channels` (Attributes) Channels switched on for new customers. Unset = keep. (see [below for nested schema](#nestedatt--default_notification_channels))
 - `default_notification_rules` (Map of Map of Boolean) Channels switched on per check type for new customers: check type (e.g. `http_status`, `ssl_expiry`) to channel (`email`, `sms`, `webhook`, `integrations`) to on/off. Stored as written and sent whole when it differs, so list every check type you want a rule for. Unset = keep.
 - `default_notification_targets` (Attributes) Who receives each channel for new customers: `customer`, `organization` or `both` (`webhook`: `organization` only). Unset = keep. (see [below for nested schema](#nestedatt--default_notification_targets))
+- `monitoring_user_agent` (String) User-Agent header every check of the organization sends instead of the Uptimeify default (admins only). Printable ASCII, 1 to 200 characters, no surrounding spaces. Going back to the default (null) is not possible here. Unset = keep the current value.
 - `name` (String) Organization name. Unset = keep the current value.
 - `postal_code` (String) Billing address. Unset = keep the current value.
 - `require_mfa_admins` (Boolean) Require two-step verification for admins. Changing it needs a signed-in admin who has two-step verification: API tokens are refused (`nonUserSessionForbidden`). An unchanged value is never sent. Unset = keep.

@@ -9,6 +9,9 @@ resource "uptimeify_organization_settings" "this" {
   # Notices of changes to the terms, the DPA and the privacy policy go here instead of to every admin.
   contract_email = "legal@example.com"
 
+  # User-Agent header of every check (e.g. to allow-list the checks in a WAF).
+  monitoring_user_agent = "ExampleMonitor/1.0 (+https://example.com/monitoring)"
+
   default_notification_channels = {
     email        = true
     sms          = false
