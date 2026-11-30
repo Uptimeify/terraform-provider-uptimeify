@@ -69,21 +69,51 @@ type imOutboundModel struct {
 	IncidentChannelMinSeverity types.String `tfsdk:"incident_channel_min_severity"`
 	IncidentChannelPrivate     types.Bool   `tfsdk:"incident_channel_private"`
 	LinearTeamID               types.String `tfsdk:"linear_team_id"`
-	CreatedAt                  types.String `tfsdk:"created_at"`
-	UpdatedAt                  types.String `tfsdk:"updated_at"`
+	// Added with the ticket-system types (zammad, zendesk, halopsa, topdesk, autotask, connectwise).
+	HasClientSecret      types.Bool   `tfsdk:"has_client_secret"`
+	HasAPISecret         types.Bool   `tfsdk:"has_api_secret"`
+	HasIntegrationCode   types.Bool   `tfsdk:"has_integration_code"`
+	HasPrivateKey        types.Bool   `tfsdk:"has_private_key"`
+	ZammadGroup          types.String `tfsdk:"zammad_group"`
+	ZammadCustomer       types.String `tfsdk:"zammad_customer"`
+	HaloClientID         types.String `tfsdk:"halo_client_id"`
+	HaloOutcome          types.String `tfsdk:"halo_outcome"`
+	HaloTicketTypeID     types.String `tfsdk:"halo_ticket_type_id"`
+	HaloCustomerID       types.String `tfsdk:"halo_customer_id"`
+	TopdeskLogin         types.String `tfsdk:"topdesk_login"`
+	TopdeskCallerEmail   types.String `tfsdk:"topdesk_caller_email"`
+	AutotaskUsername     types.String `tfsdk:"autotask_username"`
+	AutotaskCompanyID    types.String `tfsdk:"autotask_company_id"`
+	AutotaskTicketStatus types.String `tfsdk:"autotask_ticket_status"`
+	AutotaskPriority     types.String `tfsdk:"autotask_priority"`
+	AutotaskNoteType     types.String `tfsdk:"autotask_note_type"`
+	AutotaskNotePublish  types.String `tfsdk:"autotask_note_publish"`
+	CwCompanyID          types.String `tfsdk:"cw_company_id"`
+	CwPublicKey          types.String `tfsdk:"cw_public_key"`
+	CwClientID           types.String `tfsdk:"cw_client_id"`
+	CwBoardID            types.String `tfsdk:"cw_board_id"`
+	CwCompanyRecID       types.String `tfsdk:"cw_company_rec_id"`
+	AckStatus            types.String `tfsdk:"ack_status"`
+	ClosedStatus         types.String `tfsdk:"closed_status"`
+	CreatedAt            types.String `tfsdk:"created_at"`
+	UpdatedAt            types.String `tfsdk:"updated_at"`
 }
 
 // imOutboundResourceModel adds the write-only secrets (config only, never in state).
 type imOutboundResourceModel struct {
 	imOutboundModel
-	WebhookURLWO     types.String `tfsdk:"webhook_url_wo"`
-	BearerTokenWO    types.String `tfsdk:"bearer_token_wo"`
-	HeadersWO        types.Map    `tfsdk:"headers_wo"`
-	APITokenWO       types.String `tfsdk:"api_token_wo"`
-	RoutingKeyWO     types.String `tfsdk:"routing_key_wo"`
-	APIKeyWO         types.String `tfsdk:"api_key_wo"`
-	SigningSecretWO  types.String `tfsdk:"signing_secret_wo"`
-	SecretsWOVersion types.Int64  `tfsdk:"secrets_wo_version"`
+	WebhookURLWO      types.String `tfsdk:"webhook_url_wo"`
+	BearerTokenWO     types.String `tfsdk:"bearer_token_wo"`
+	HeadersWO         types.Map    `tfsdk:"headers_wo"`
+	APITokenWO        types.String `tfsdk:"api_token_wo"`
+	RoutingKeyWO      types.String `tfsdk:"routing_key_wo"`
+	APIKeyWO          types.String `tfsdk:"api_key_wo"`
+	SigningSecretWO   types.String `tfsdk:"signing_secret_wo"`
+	ClientSecretWO    types.String `tfsdk:"client_secret_wo"`
+	APISecretWO       types.String `tfsdk:"api_secret_wo"`
+	IntegrationCodeWO types.String `tfsdk:"integration_code_wo"`
+	PrivateKeyWO      types.String `tfsdk:"private_key_wo"`
+	SecretsWOVersion  types.Int64  `tfsdk:"secrets_wo_version"`
 }
 
 // outboundFieldTypes: the types each config attribute belongs to. The API keeps keys of other
@@ -105,13 +135,88 @@ var outboundFieldTypes = map[string][]string{
 	"thread_comment_sync":           {"slack_app"},
 	"incident_channel_min_severity": {"slack_app"},
 	"incident_channel_private":      {"slack_app"},
-	"api_token_wo":                  {"jira"},
-	"email":                         {"jira"},
-	"base_url":                      {"jira"},
+	"api_token_wo":                  {"jira", "zammad", "zendesk", "topdesk"},
+	"email":                         {"jira", "zendesk"},
+	"base_url":                      {"jira", "zammad", "zendesk", "halopsa", "topdesk", "autotask", "connectwise"},
 	"project_key":                   {"jira"},
 	"routing_key_wo":                {"pagerduty_v2"},
 	"api_key_wo":                    {"opsgenie", "linear"},
 	"linear_team_id":                {"linear"},
+	"client_secret_wo":              {"halopsa"},
+	"api_secret_wo":                 {"autotask"},
+	"integration_code_wo":           {"autotask"},
+	"private_key_wo":                {"connectwise"},
+}
+
+// ticketField is a non-secret string field of a ticket-system type (zammad to connectwise).
+type ticketField struct {
+	api     string   // config key in the API
+	types   []string // the types that use it
+	desc    string
+	numeric bool // the API takes only a numeric id (up to 12 digits)
+}
+
+// ticketFields mirror configInput of im-outbound.ts and PSA_REQUIRED/PSA_ID_FIELDS of outbound-access.ts.
+var ticketFields = map[string]ticketField{
+	"zammad_group":           {"zammadGroup", []string{"zammad"}, "`zammad`: name of the Zammad group tickets are created in, required.", false},
+	"zammad_customer":        {"zammadCustomer", []string{"zammad"}, "`zammad`: email address of the ticket customer (Zammad creates the customer if needed), required.", false},
+	"halo_client_id":         {"haloClientId", []string{"halopsa"}, "`halopsa`: client id of the Halo API application (Client ID and Secret, scope `all`), required.", false},
+	"halo_outcome":           {"haloOutcome", []string{"halopsa"}, "`halopsa`: name of the action outcome every note is created with, e.g. a private note outcome, required.", false},
+	"halo_ticket_type_id":    {"haloTicketTypeId", []string{"halopsa"}, "`halopsa`: ticket type id (`tickettype_id`), optional.", true},
+	"halo_customer_id":       {"haloCustomerId", []string{"halopsa"}, "`halopsa`: Halo client id the ticket belongs to (`client_id`), optional.", true},
+	"topdesk_login":          {"topdeskLogin", []string{"topdesk"}, "`topdesk`: login name of the operator or API account that owns `api_token_wo`, required.", false},
+	"topdesk_caller_email":   {"topdeskCallerEmail", []string{"topdesk"}, "`topdesk`: email of a registered caller, optional; unset = the unregistered caller name Uptimeify.", false},
+	"autotask_username":      {"autotaskUsername", []string{"autotask"}, "`autotask`: user name of the API-only user, required.", false},
+	"autotask_company_id":    {"autotaskCompanyId", []string{"autotask"}, "`autotask`: `companyID` of new tickets, required.", true},
+	"autotask_ticket_status": {"autotaskTicketStatus", []string{"autotask"}, "`autotask`: status picklist id of new tickets, required.", true},
+	"autotask_priority":      {"autotaskPriority", []string{"autotask"}, "`autotask`: priority picklist id of new tickets, required.", true},
+	"autotask_note_type":     {"autotaskNoteType", []string{"autotask"}, "`autotask`: `noteType` picklist id of notes, required.", true},
+	"autotask_note_publish":  {"autotaskNotePublish", []string{"autotask"}, "`autotask`: `publish` picklist id of notes, required.", true},
+	"cw_company_id":          {"cwCompanyId", []string{"connectwise"}, "`connectwise`: company id of the login, required.", false},
+	"cw_public_key":          {"cwPublicKey", []string{"connectwise"}, "`connectwise`: public key of the API member, required.", false},
+	"cw_client_id":           {"cwClientId", []string{"connectwise"}, "`connectwise`: `clientId` of your integration (developer.connectwise.com), required.", false},
+	"cw_board_id":            {"cwBoardId", []string{"connectwise"}, "`connectwise`: service board id of new tickets, required.", true},
+	"cw_company_rec_id":      {"cwCompanyRecId", []string{"connectwise"}, "`connectwise`: company record id of new tickets, required.", true},
+	"ack_status": {"ackStatus", []string{"halopsa", "topdesk", "autotask", "connectwise"}, "`halopsa`/`autotask`/`connectwise`: " +
+		"numeric status id, `topdesk`: processing status name, set when the incident is acknowledged. Unset = the status stays.", false},
+	"closed_status": {"closedStatus", []string{"halopsa", "topdesk", "autotask", "connectwise"}, "`halopsa`/`autotask`/`connectwise`: " +
+		"numeric status id, `topdesk`: processing status name, set when the incident is resolved (`topdesk` also closes it). " +
+		"Unset = the status stays.", false},
+}
+
+func init() {
+	for name, f := range ticketFields {
+		outboundFieldTypes[name] = f.types
+		plainAPIKeys[name] = f.api
+	}
+}
+
+// ticketRefs points at the model fields of ticketFields.
+func (m *imOutboundModel) ticketRefs() map[string]*types.String {
+	return map[string]*types.String{
+		"zammad_group": &m.ZammadGroup, "zammad_customer": &m.ZammadCustomer, "halo_client_id": &m.HaloClientID,
+		"halo_outcome": &m.HaloOutcome, "halo_ticket_type_id": &m.HaloTicketTypeID, "halo_customer_id": &m.HaloCustomerID,
+		"topdesk_login": &m.TopdeskLogin, "topdesk_caller_email": &m.TopdeskCallerEmail, "autotask_username": &m.AutotaskUsername,
+		"autotask_company_id": &m.AutotaskCompanyID, "autotask_ticket_status": &m.AutotaskTicketStatus,
+		"autotask_priority": &m.AutotaskPriority, "autotask_note_type": &m.AutotaskNoteType,
+		"autotask_note_publish": &m.AutotaskNotePublish, "cw_company_id": &m.CwCompanyID, "cw_public_key": &m.CwPublicKey,
+		"cw_client_id": &m.CwClientID, "cw_board_id": &m.CwBoardID, "cw_company_rec_id": &m.CwCompanyRecID,
+		"ack_status": &m.AckStatus, "closed_status": &m.ClosedStatus,
+	}
+}
+
+// ticketAPI returns the API values of ticketFields, keyed by attribute name.
+func ticketAPI(c *client.ImOutboundConfig) map[string]*string {
+	return map[string]*string{
+		"zammad_group": c.ZammadGroup, "zammad_customer": c.ZammadCustomer, "halo_client_id": c.HaloClientID,
+		"halo_outcome": c.HaloOutcome, "halo_ticket_type_id": c.HaloTicketTypeID, "halo_customer_id": c.HaloCustomerID,
+		"topdesk_login": c.TopdeskLogin, "topdesk_caller_email": c.TopdeskCallerEmail, "autotask_username": c.AutotaskUsername,
+		"autotask_company_id": c.AutotaskCompanyID, "autotask_ticket_status": c.AutotaskTicketStatus,
+		"autotask_priority": c.AutotaskPriority, "autotask_note_type": c.AutotaskNoteType,
+		"autotask_note_publish": c.AutotaskNotePublish, "cw_company_id": c.CwCompanyID, "cw_public_key": c.CwPublicKey,
+		"cw_client_id": c.CwClientID, "cw_board_id": c.CwBoardID, "cw_company_rec_id": c.CwCompanyRecID,
+		"ack_status": c.AckStatus, "closed_status": c.ClosedStatus,
+	}
 }
 
 func (m *imOutboundResourceModel) configFields() map[string]attr.Value {
@@ -119,7 +224,8 @@ func (m *imOutboundResourceModel) configFields() map[string]attr.Value {
 	for k, v := range map[string]attr.Value{
 		"webhook_url_wo": m.WebhookURLWO, "bearer_token_wo": m.BearerTokenWO, "headers_wo": m.HeadersWO,
 		"signing_secret_wo": m.SigningSecretWO, "api_token_wo": m.APITokenWO, "routing_key_wo": m.RoutingKeyWO,
-		"api_key_wo": m.APIKeyWO,
+		"api_key_wo": m.APIKeyWO, "client_secret_wo": m.ClientSecretWO, "api_secret_wo": m.APISecretWO,
+		"integration_code_wo": m.IntegrationCodeWO, "private_key_wo": m.PrivateKeyWO,
 	} {
 		f[k] = v
 	}
@@ -128,12 +234,16 @@ func (m *imOutboundResourceModel) configFields() map[string]attr.Value {
 
 // plainFields are the non-secret config attributes, keyed by attribute name.
 func (m *imOutboundModel) plainFields() map[string]attr.Value {
-	return map[string]attr.Value{
+	f := map[string]attr.Value{
 		"email": m.Email, "base_url": m.BaseURL, "project_key": m.ProjectKey, "linear_team_id": m.LinearTeamID,
 		"minimal_payload": m.MinimalPayload, "action_links": m.ActionLinks, "workspace_id": m.WorkspaceID,
 		"channel_id": m.ChannelID, "read_only": m.ReadOnly, "thread_comment_sync": m.ThreadCommentSync,
 		"incident_channel_min_severity": m.IncidentChannelMinSeverity, "incident_channel_private": m.IncidentChannelPrivate,
 	}
+	for name, ref := range m.ticketRefs() {
+		f[name] = *ref
+	}
+	return f
 }
 
 // plainAPIKeys maps plainFields names to the API config keys.
@@ -177,6 +287,14 @@ func (m *imOutboundModel) fromAPI(o *client.ImOutbound) {
 	m.IncidentChannelMinSeverity = types.StringPointerValue(o.Config.IncidentChannelMinSeverity)
 	m.IncidentChannelPrivate = isTrue(o.Config.IncidentChannelPrivate)
 	m.LinearTeamID = types.StringPointerValue(o.Config.LinearTeamID)
+	m.HasClientSecret = types.BoolValue(o.Config.HasClientSecret)
+	m.HasAPISecret = types.BoolValue(o.Config.HasAPISecret)
+	m.HasIntegrationCode = types.BoolValue(o.Config.HasIntegrationCode)
+	m.HasPrivateKey = types.BoolValue(o.Config.HasPrivateKey)
+	api := ticketAPI(&o.Config)
+	for name, ref := range m.ticketRefs() {
+		*ref = types.StringPointerValue(api[name])
+	}
 	m.CreatedAt = types.StringValue(o.CreatedAt)
 	m.UpdatedAt = types.StringValue(o.UpdatedAt)
 }
@@ -212,8 +330,9 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 	}
 	resp.Schema = schema.Schema{
 		Description: "An Incident Management outbound integration: forwards incident events to Slack (incoming webhook " +
-			"or the Uptimeify Slack app), Microsoft Teams, Discord, Mattermost, Google Chat, Jira, Linear, PagerDuty " +
-			"(Events v2), Opsgenie or a generic webhook. Incident Management must be active for the organization. URLs, " +
+			"or the Uptimeify Slack app), Microsoft Teams, Discord, Mattermost, Google Chat, Jira, Linear, Zammad, " +
+			"Zendesk, HaloPSA, TOPdesk, Autotask, ConnectWise, PagerDuty (Events v2), Opsgenie or a generic webhook. The " +
+			"ticket systems open one ticket per incident and add a note per later event. Incident Management must be active for the organization. URLs, " +
 			"tokens, keys and header values are secrets the API never returns, so they are write-only here; `has_*` " +
 			"tells whether one is stored. A stored secret cannot be cleared by removing it from the configuration (the " +
 			"API keeps it); replace the integration instead. `slack_app` posts through a Slack workspace that an org " +
@@ -226,7 +345,7 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Validators: []validator.Int64{int64validator.AtLeast(1)}},
 			"type": schema.StringAttribute{Required: true,
 				Description: "`slack`, `slack_app`, `teams`, `discord`, `mattermost`, `googlechat`, `jira`, `linear`, " +
-					"`pagerduty_v2`, `opsgenie` or `webhook`. Changing it replaces the integration.",
+					"`zammad`, `zendesk`, `halopsa`, `topdesk`, `autotask`, `connectwise`, `pagerduty_v2`, `opsgenie` or `webhook`. Changing it replaces the integration.",
 				Validators:    []validator.String{stringvalidator.OneOf(client.ImOutboundTypes...)},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
 			"name": schema.StringAttribute{Required: true, Description: "1 to 200 characters, no surrounding whitespace.",
@@ -249,9 +368,14 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"headers_wo": schema.MapAttribute{ElementType: types.StringType, Optional: true, WriteOnly: true, Sensitive: true,
 				Description: "`webhook`: extra request headers. Write-only: sent on create and whenever `secrets_wo_version` " +
 					"changes, then replacing the stored set (unset = remove all)."},
-			"api_token_wo":   secret("`jira`: API token, required."),
-			"routing_key_wo": secret("`pagerduty_v2`: integration routing key, required."),
-			"api_key_wo":     secret("`opsgenie`/`linear`: API key, required."),
+			"api_token_wo": secret("`jira`, `zendesk`: API token; `zammad`: token with the permission `ticket.agent`; " +
+				"`topdesk`: application password of `topdesk_login`. Required."),
+			"client_secret_wo":    secret("`halopsa`: client secret of the Halo API application, required."),
+			"api_secret_wo":       secret("`autotask`: secret of the API user, required."),
+			"integration_code_wo": secret("`autotask`: API tracking identifier (integration code), required."),
+			"private_key_wo":      secret("`connectwise`: private key of the API member, required."),
+			"routing_key_wo":      secret("`pagerduty_v2`: integration routing key, required."),
+			"api_key_wo":          secret("`opsgenie`/`linear`: API key, required."),
 			"signing_secret_wo": schema.StringAttribute{Optional: true, WriteOnly: true, Sensitive: true,
 				Validators: []validator.String{stringvalidator.LengthAtLeast(16)},
 				Description: "`webhook`: HMAC key, at least 16 characters. Every delivery then carries `X-Webhook-Signature`, " +
@@ -279,20 +403,38 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				Validators:  []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`), "must be a Linear team id (UUID)")},
 				Description: "`linear`: id (UUID) of the Linear team issues are created in, not the team key, required."},
 			"has_signing_secret": has("Whether a webhook signing secret is stored."),
-			"has_inbound_token":  has("`jira`: whether the back channel from Jira is switched on (managed outside Terraform)."),
-			"secrets_wo_version": schema.Int64Attribute{Optional: true, Description: "Change to resend every `*_wo` value."},
-			"email":              schema.StringAttribute{Optional: true, Description: "`jira`: account email, required."},
-			"base_url":           schema.StringAttribute{Optional: true, Description: "`jira`: site URL, https only, required."},
-			"project_key":        schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
-			"has_webhook_url":    has("Whether a webhook URL is stored."),
-			"has_bearer_token":   has("Whether a bearer token is stored."),
-			"has_headers":        has("Whether custom headers are stored."),
-			"has_api_token":      has("Whether a Jira API token is stored."),
-			"has_routing_key":    has("Whether a PagerDuty routing key is stored."),
-			"has_api_key":        has("Whether an Opsgenie or Linear API key is stored."),
-			"created_at":         schema.StringAttribute{Computed: true, PlanModifiers: keep},
-			"updated_at":         schema.StringAttribute{Computed: true},
+			"has_inbound_token": has("`jira`/`zammad`/`zendesk`/`topdesk`: whether the back channel from the ticket system " +
+				"is switched on (managed outside Terraform)."),
+			"has_client_secret":    has("Whether a HaloPSA client secret is stored."),
+			"has_api_secret":       has("Whether an Autotask API secret is stored."),
+			"has_integration_code": has("Whether an Autotask integration code is stored."),
+			"has_private_key":      has("Whether a ConnectWise private key is stored."),
+			"secrets_wo_version":   schema.Int64Attribute{Optional: true, Description: "Change to resend every `*_wo` value."},
+			"email": schema.StringAttribute{Optional: true,
+				Description: "`jira`: account email; `zendesk`: email of the agent the API token belongs to. Required."},
+			"base_url": schema.StringAttribute{Optional: true, Description: "https only, required. `jira`, `zammad`: site URL; " +
+				"`zendesk`: `https://{subdomain}.zendesk.com`; `halopsa`: the Halo URL (also serves `/auth/token`); `topdesk`: " +
+				"`https://{name}.topdesk.net`; `autotask`: zone URL from zoneInformation, e.g. " +
+				"`https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. " +
+				"`https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`."},
+			"project_key":      schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
+			"has_webhook_url":  has("Whether a webhook URL is stored."),
+			"has_bearer_token": has("Whether a bearer token is stored."),
+			"has_headers":      has("Whether custom headers are stored."),
+			"has_api_token":    has("Whether an API token (Jira, Zammad, Zendesk, TOPdesk) is stored."),
+			"has_routing_key":  has("Whether a PagerDuty routing key is stored."),
+			"has_api_key":      has("Whether an Opsgenie or Linear API key is stored."),
+			"created_at":       schema.StringAttribute{Computed: true, PlanModifiers: keep},
+			"updated_at":       schema.StringAttribute{Computed: true},
 		},
+	}
+	numericID := stringvalidator.RegexMatches(regexp.MustCompile(`^\d{1,12}$`), "must be a numeric id")
+	for name, f := range ticketFields {
+		a := schema.StringAttribute{Optional: true, Description: f.desc}
+		if f.numeric {
+			a.Validators = []validator.String{numericID}
+		}
+		resp.Schema.Attributes[name] = a
 	}
 }
 
@@ -321,7 +463,9 @@ func (r *imOutboundResource) Configure(_ context.Context, req resource.Configure
 func outboundSecrets(ctx context.Context, cfg *imOutboundResourceModel) map[string]any {
 	out := map[string]any{}
 	for key, v := range map[string]types.String{"webhookUrl": cfg.WebhookURLWO, "bearerToken": cfg.BearerTokenWO,
-		"apiToken": cfg.APITokenWO, "routingKey": cfg.RoutingKeyWO, "apiKey": cfg.APIKeyWO, "signingSecret": cfg.SigningSecretWO} {
+		"apiToken": cfg.APITokenWO, "routingKey": cfg.RoutingKeyWO, "apiKey": cfg.APIKeyWO, "signingSecret": cfg.SigningSecretWO,
+		"clientSecret": cfg.ClientSecretWO, "apiSecret": cfg.APISecretWO, "integrationCode": cfg.IntegrationCodeWO,
+		"privateKey": cfg.PrivateKeyWO} {
 		if !v.IsNull() {
 			out[key] = v.ValueString()
 		}

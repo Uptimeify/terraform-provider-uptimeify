@@ -42,6 +42,7 @@ type imTeamModel struct {
 	EngagementReportEnabled       types.Bool   `tfsdk:"engagement_report_enabled"`
 	EngagementReportDayOfWeek     types.Int64  `tfsdk:"engagement_report_day_of_week"`
 	EngagementReportTime          types.String `tfsdk:"engagement_report_time"`
+	BridgeURL                     types.String `tfsdk:"bridge_url"`
 	OrganizationID                types.Int64  `tfsdk:"organization_id"`
 	CreatedAt                     types.String `tfsdk:"created_at"`
 }
@@ -58,6 +59,7 @@ func (m *imTeamModel) fromAPI(t *client.IMTeam) {
 	m.EngagementReportEnabled = types.BoolValue(t.EngagementReportEnabled)
 	m.EngagementReportDayOfWeek = types.Int64PointerValue(t.EngagementReportDayOfWeek)
 	m.EngagementReportTime = types.StringPointerValue(t.EngagementReportTime)
+	m.BridgeURL = types.StringPointerValue(t.BridgeURL)
 	m.OrganizationID = types.Int64Value(t.OrganizationID)
 	m.CreatedAt = types.StringValue(t.CreatedAt)
 }
@@ -101,6 +103,9 @@ func imTeamPatch(plan, cur *imTeamModel) map[string]any {
 	if full || !plan.EngagementReportTime.Equal(cur.EngagementReportTime) {
 		p["engagementReportTime"] = plan.EngagementReportTime.ValueStringPointer()
 	}
+	if full || !plan.BridgeURL.Equal(cur.BridgeURL) {
+		p["bridgeUrl"] = plan.BridgeURL.ValueStringPointer()
+	}
 	return p
 }
 
@@ -133,8 +138,13 @@ func (r *imTeamResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 			"engagement_report_day_of_week": schema.Int64Attribute{Optional: true, Description: "ISO weekday 1 (Monday) to 7.",
 				Validators: []validator.Int64{isoWeekday}},
 			"engagement_report_time": schema.StringAttribute{Optional: true, Description: "`HH:mm`.", Validators: []validator.String{hhmm}},
-			"organization_id":        schema.Int64Attribute{Computed: true, PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
-			"created_at":             schema.StringAttribute{Computed: true, PlanModifiers: keep},
+			"bridge_url": schema.StringAttribute{Optional: true, Validators: []validator.String{bridgeURL},
+				Description: "Conference link (Teams, Meet, Zoom, ...) shown as a button on every incident of the team unless the " +
+					"incident has its own. https only, at most 2000 characters, no credentials. Write it as the API stores it: " +
+					"lowercase host and at least the path `/` (`https://meet.example.com/abc`, not `https://Meet.example.com`). " +
+					"Unset = none."},
+			"organization_id": schema.Int64Attribute{Computed: true, PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
+			"created_at":      schema.StringAttribute{Computed: true, PlanModifiers: keep},
 		},
 	}
 }

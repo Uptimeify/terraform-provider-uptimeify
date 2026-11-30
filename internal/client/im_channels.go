@@ -14,7 +14,7 @@ var ImChannelTypes = []string{"webhook", "email", "slack"}
 
 // ImOutboundTypes and ImOutboundEventKinds are type and eventKind of the im-outbound contract.
 var (
-	ImOutboundTypes      = []string{"slack", "slack_app", "teams", "discord", "mattermost", "googlechat", "jira", "linear", "pagerduty_v2", "opsgenie", "webhook"}
+	ImOutboundTypes      = []string{"slack", "slack_app", "teams", "discord", "mattermost", "googlechat", "jira", "linear", "zammad", "zendesk", "halopsa", "topdesk", "autotask", "connectwise", "pagerduty_v2", "opsgenie", "webhook"}
 	ImOutboundEventKinds = []string{"incident_created", "acknowledged", "severity_changed", "status_changed", "comment", "resolved"}
 )
 
@@ -85,6 +85,33 @@ type ImOutboundConfig struct {
 	IncidentChannelMinSeverity *string `json:"incidentChannelMinSeverity"`
 	IncidentChannelPrivate     *bool   `json:"incidentChannelPrivate"`
 	LinearTeamID               *string `json:"linearTeamId"`
+
+	// Ticket systems (zammad, zendesk, halopsa, topdesk, autotask, connectwise).
+	HasClientSecret      bool    `json:"hasClientSecret"`
+	HasAPISecret         bool    `json:"hasApiSecret"`
+	HasIntegrationCode   bool    `json:"hasIntegrationCode"`
+	HasPrivateKey        bool    `json:"hasPrivateKey"`
+	ZammadGroup          *string `json:"zammadGroup"`
+	ZammadCustomer       *string `json:"zammadCustomer"`
+	HaloClientID         *string `json:"haloClientId"`
+	HaloOutcome          *string `json:"haloOutcome"`
+	HaloTicketTypeID     *string `json:"haloTicketTypeId"`
+	HaloCustomerID       *string `json:"haloCustomerId"`
+	TopdeskLogin         *string `json:"topdeskLogin"`
+	TopdeskCallerEmail   *string `json:"topdeskCallerEmail"`
+	AutotaskUsername     *string `json:"autotaskUsername"`
+	AutotaskCompanyID    *string `json:"autotaskCompanyId"`
+	AutotaskTicketStatus *string `json:"autotaskTicketStatus"`
+	AutotaskPriority     *string `json:"autotaskPriority"`
+	AutotaskNoteType     *string `json:"autotaskNoteType"`
+	AutotaskNotePublish  *string `json:"autotaskNotePublish"`
+	CwCompanyID          *string `json:"cwCompanyId"`
+	CwPublicKey          *string `json:"cwPublicKey"`
+	CwClientID           *string `json:"cwClientId"`
+	CwBoardID            *string `json:"cwBoardId"`
+	CwCompanyRecID       *string `json:"cwCompanyRecId"`
+	AckStatus            *string `json:"ackStatus"`
+	ClosedStatus         *string `json:"closedStatus"`
 }
 
 // ImOutboundFilters reads only the camelCase successor eventKinds (event_kinds is its deprecated twin).

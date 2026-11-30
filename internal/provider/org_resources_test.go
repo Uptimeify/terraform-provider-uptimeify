@@ -14,6 +14,8 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -243,7 +245,7 @@ func TestAccOrgSettings(t *testing.T) {
 			return *s
 		}
 		_, err := accClient().UpdateOrganization(context.Background(), map[string]any{
-			"companyName": deref(orig.CompanyName), "city": deref(orig.City)})
+			"companyName": deref(orig.CompanyName), "city": deref(orig.City), "monitoringUserAgent": orig.MonitoringUserAgent})
 		return err
 	}
 	mfa := ""
@@ -254,12 +256,13 @@ func TestAccOrgSettings(t *testing.T) {
 	res := func(company, city string) string {
 		return imProviderBlock() + fmt.Sprintf(`
 resource "uptimeify_organization_settings" "o" {
-  name         = %q
-  company_name = %q
-  city         = %q
+  name                  = %q
+  company_name          = %q
+  city                  = %q
+  monitoring_user_agent = "tfacc-agent/%s (+https://example.com)"
   %s
 }
-`, orig.Name, company, city, mfa)
+`, orig.Name, company, city, company, mfa)
 	}
 	cfg := func(company, city string) string {
 		return res(company, city) + `
@@ -286,12 +289,17 @@ data "uptimeify_package_configs" "all" {}
 					tfresource.TestCheckResourceAttr("uptimeify_organization_settings.o", "company_name", "tfacc-co-"+sfx),
 					tfresource.TestCheckResourceAttr("data.uptimeify_organization.o", "city", "tfacc-city-"+sfx),
 					tfresource.TestCheckResourceAttr("data.uptimeify_organization.o", "name", orig.Name),
+					tfresource.TestCheckResourceAttr("uptimeify_organization_settings.o", "monitoring_user_agent", "tfacc-agent/tfacc-co-"+sfx+" (+https://example.com)"),
+					tfresource.TestCheckResourceAttr("data.uptimeify_organization.o", "monitoring_user_agent", "tfacc-agent/tfacc-co-"+sfx+" (+https://example.com)"),
 					tfresource.TestCheckResourceAttrSet("data.uptimeify_package_configs.all", "package_configs.#"),
 				),
 			},
 			{
 				Config: cfg("tfacc-co2-"+sfx, "tfacc-city2-"+sfx),
-				Check:  tfresource.TestCheckResourceAttr("uptimeify_organization_settings.o", "city", "tfacc-city2-"+sfx),
+				Check: tfresource.ComposeAggregateTestCheckFunc(
+					tfresource.TestCheckResourceAttr("uptimeify_organization_settings.o", "city", "tfacc-city2-"+sfx),
+					tfresource.TestCheckResourceAttr("uptimeify_organization_settings.o", "monitoring_user_agent", "tfacc-agent/tfacc-co2-"+sfx+" (+https://example.com)"),
+				),
 			},
 			{
 				ResourceName:      "uptimeify_organization_settings.o",
@@ -646,5 +654,31 @@ func TestOrgSettingsContractEmailAndRules(t *testing.T) {
 	if d := unset.fromAPI(ctx, &client.Organization{ID: 2, Name: "Org"}); d.HasError() ||
 		!unset.ContractEmail.IsNull() || !unset.DefaultNotificationRules.IsNull() {
 		t.Fatalf("null read: %v %v %v", d, unset.ContractEmail, unset.DefaultNotificationRules)
+	}
+}
+
+// Unit: monitoring_user_agent and bridge_url accept only values the API stores unchanged.
+func TestUserAgentAndBridgeURLForms(t *testing.T) {
+	ctx := context.Background()
+	ok := func(v validator.String, val string) bool {
+		var r validator.StringResponse
+		v.ValidateString(ctx, validator.StringRequest{ConfigValue: types.StringValue(val)}, &r)
+		return !r.Diagnostics.HasError()
+	}
+	var rs resource.SchemaResponse
+	(&orgSettingsResource{}).Schema(ctx, resource.SchemaRequest{}, &rs)
+	ua := rs.Schema.Attributes["monitoring_user_agent"].(rschema.StringAttribute).Validators[0]
+	for val, want := range map[string]bool{"Acme-Monitor/1.0 (+https://acme.example)": true, "x": true, "": false,
+		" lead": false, "trail ": false, "line\nbreak": false, "umlaut-ä": false, string(make([]byte, 201)): false} {
+		if ok(ua, val) != want {
+			t.Errorf("user agent %q: want %v", val, want)
+		}
+	}
+	for val, want := range map[string]bool{"https://meet.example.com/abc?pwd=1": true, "https://teams.microsoft.com/": true,
+		"https://meet.example.com": false, "http://meet.example.com/": false, "https://Meet.example.com/": false,
+		"https://user:pw@meet.example.com/": false, "javascript:alert(1)": false} {
+		if ok(bridgeURL, val) != want {
+			t.Errorf("bridge url %q: want %v", val, want)
+		}
 	}
 }

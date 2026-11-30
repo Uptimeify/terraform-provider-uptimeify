@@ -25,6 +25,7 @@ type IMTeam struct {
 	EngagementReportEnabled       bool    `json:"engagementReportEnabled"`
 	EngagementReportDayOfWeek     *int64  `json:"engagementReportDayOfWeek"`
 	EngagementReportTime          *string `json:"engagementReportTime"`
+	BridgeURL                     *string `json:"bridgeUrl"`
 }
 
 // IMTeamListItem is one row of GET /api/im/teams (bare array, no envelope form).

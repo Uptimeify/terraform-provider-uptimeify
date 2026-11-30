@@ -1,6 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
+
+- `uptimeify_im_outbound_integration` (resource and data source): the ticket-system types `zammad`,
+  `zendesk`, `halopsa`, `topdesk`, `autotask` and `connectwise` (one ticket per incident, a note per
+  later event). New attributes `zammad_group`, `zammad_customer`, `halo_client_id`, `halo_outcome`,
+  `halo_ticket_type_id`, `halo_customer_id`, `topdesk_login`, `topdesk_caller_email`,
+  `autotask_username`, `autotask_company_id`, `autotask_ticket_status`, `autotask_priority`,
+  `autotask_note_type`, `autotask_note_publish`, `cw_company_id`, `cw_public_key`, `cw_client_id`,
+  `cw_board_id`, `cw_company_rec_id`, `ack_status`, `closed_status`; the write-only secrets
+  `client_secret_wo` (`halopsa`), `api_secret_wo` and `integration_code_wo` (`autotask`) and
+  `private_key_wo` (`connectwise`) with the read-only flags `has_client_secret`, `has_api_secret`,
+  `has_integration_code` and `has_private_key`. `api_token_wo`, `email` and `base_url` also serve the
+  new types. The back channel (`has_inbound_token`) of Zammad, Zendesk and TOPdesk is switched on in
+  the Uptimeify UI, not in Terraform.
+- `uptimeify_im_team` (resource and data source): `bridge_url`, the conference link of the team
+  (https only), shown on every incident of the team unless the incident has its own.
+- `uptimeify_organization_settings` and data source `uptimeify_organization`:
+  `monitoring_user_agent`, the User-Agent header the checks of the organization send instead of the
+  Uptimeify default.
+
+## 0.6.0
 
 - `uptimeify_im_outbound_integration` (resource and data source): new types `slack_app`,
   `mattermost`, `googlechat` and `linear`; new attributes `signing_secret_wo` and `action_links`

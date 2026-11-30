@@ -32,19 +32,40 @@ output "jira_project" {
 
 ### Read-Only
 
+- `ack_status` (String) `halopsa`/`autotask`/`connectwise`: numeric status id, `topdesk`: processing status name, set when the incident is acknowledged. Unset = the status stays.
 - `action_links` (Boolean) `webhook`: the payload of an open incident carries signed `actions.resolveUrl` (and `actions.acknowledgeUrl` until acknowledged), valid 24 hours, usable without an Uptimeify account by anyone who can read the payload. Default `false`.
-- `base_url` (String) `jira`: site URL, https only, required.
+- `autotask_company_id` (String) `autotask`: `companyID` of new tickets, required.
+- `autotask_note_publish` (String) `autotask`: `publish` picklist id of notes, required.
+- `autotask_note_type` (String) `autotask`: `noteType` picklist id of notes, required.
+- `autotask_priority` (String) `autotask`: priority picklist id of new tickets, required.
+- `autotask_ticket_status` (String) `autotask`: status picklist id of new tickets, required.
+- `autotask_username` (String) `autotask`: user name of the API-only user, required.
+- `base_url` (String) https only, required. `jira`, `zammad`: site URL; `zendesk`: `https://{subdomain}.zendesk.com`; `halopsa`: the Halo URL (also serves `/auth/token`); `topdesk`: `https://{name}.topdesk.net`; `autotask`: zone URL from zoneInformation, e.g. `https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. `https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`.
 - `channel_id` (String) `slack_app`: Slack channel id (starts with `C` or `G`), not the channel name, required.
+- `closed_status` (String) `halopsa`/`autotask`/`connectwise`: numeric status id, `topdesk`: processing status name, set when the incident is resolved (`topdesk` also closes it). Unset = the status stays.
 - `created_at` (String)
-- `email` (String) `jira`: account email, required.
+- `cw_board_id` (String) `connectwise`: service board id of new tickets, required.
+- `cw_client_id` (String) `connectwise`: `clientId` of your integration (developer.connectwise.com), required.
+- `cw_company_id` (String) `connectwise`: company id of the login, required.
+- `cw_company_rec_id` (String) `connectwise`: company record id of new tickets, required.
+- `cw_public_key` (String) `connectwise`: public key of the API member, required.
+- `email` (String) `jira`: account email; `zendesk`: email of the agent the API token belongs to. Required.
 - `event_kinds` (List of String) Events to forward: `incident_created`, `acknowledged`, `severity_changed`, `status_changed`, `comment`, `resolved`. Unset = all, except `jira`, where the server stores `["incident_created"]`. Removing it from the configuration keeps the stored list.
 - `filter_severities` (List of String) Only these severities, `sev1` to `sev4`. Unset = all.
 - `filter_team_ids` (List of Number) Only incidents of these teams (of the organization). Unset = all.
+- `halo_client_id` (String) `halopsa`: client id of the Halo API application (Client ID and Secret, scope `all`), required.
+- `halo_customer_id` (String) `halopsa`: Halo client id the ticket belongs to (`client_id`), optional.
+- `halo_outcome` (String) `halopsa`: name of the action outcome every note is created with, e.g. a private note outcome, required.
+- `halo_ticket_type_id` (String) `halopsa`: ticket type id (`tickettype_id`), optional.
 - `has_api_key` (Boolean) Whether an Opsgenie or Linear API key is stored.
-- `has_api_token` (Boolean) Whether a Jira API token is stored.
+- `has_api_secret` (Boolean) Whether an Autotask API secret is stored.
+- `has_api_token` (Boolean) Whether an API token (Jira, Zammad, Zendesk, TOPdesk) is stored.
 - `has_bearer_token` (Boolean) Whether a bearer token is stored.
+- `has_client_secret` (Boolean) Whether a HaloPSA client secret is stored.
 - `has_headers` (Boolean) Whether custom headers are stored.
-- `has_inbound_token` (Boolean) `jira`: whether the back channel from Jira is switched on (managed outside Terraform).
+- `has_inbound_token` (Boolean) `jira`/`zammad`/`zendesk`/`topdesk`: whether the back channel from the ticket system is switched on (managed outside Terraform).
+- `has_integration_code` (Boolean) Whether an Autotask integration code is stored.
+- `has_private_key` (Boolean) Whether a ConnectWise private key is stored.
 - `has_routing_key` (Boolean) Whether a PagerDuty routing key is stored.
 - `has_signing_secret` (Boolean) Whether a webhook signing secret is stored.
 - `has_webhook_url` (Boolean) Whether a webhook URL is stored.
@@ -58,6 +79,10 @@ output "jira_project" {
 - `read_only` (Boolean) `slack_app`: card without action buttons, for stakeholder channels. Default `false`.
 - `team_id` (Number) Owning team; unset = organization-wide (needs an org admin).
 - `thread_comment_sync` (Boolean) `slack_app`: replies of linked users in the thread of an incident card are stored as timeline comments (needs the Events subscription of the Slack app). Default `false`.
-- `type` (String) `slack`, `slack_app`, `teams`, `discord`, `mattermost`, `googlechat`, `jira`, `linear`, `pagerduty_v2`, `opsgenie` or `webhook`. Changing it replaces the integration.
+- `topdesk_caller_email` (String) `topdesk`: email of a registered caller, optional; unset = the unregistered caller name Uptimeify.
+- `topdesk_login` (String) `topdesk`: login name of the operator or API account that owns `api_token_wo`, required.
+- `type` (String) `slack`, `slack_app`, `teams`, `discord`, `mattermost`, `googlechat`, `jira`, `linear`, `zammad`, `zendesk`, `halopsa`, `topdesk`, `autotask`, `connectwise`, `pagerduty_v2`, `opsgenie` or `webhook`. Changing it replaces the integration.
 - `updated_at` (String)
 - `workspace_id` (Number) `slack_app`: id of a Slack workspace connected to the organization (connected in the UI), required. Look it up with the `uptimeify_im_chat_workspace` data source.
+- `zammad_customer` (String) `zammad`: email address of the ticket customer (Zammad creates the customer if needed), required.
+- `zammad_group` (String) `zammad`: name of the Zammad group tickets are created in, required.

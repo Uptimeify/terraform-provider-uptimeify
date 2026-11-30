@@ -29,6 +29,7 @@ data "uptimeify_im_team" "platform" {
 ### Read-Only
 
 - `analytics_enabled` (Boolean)
+- `bridge_url` (String)
 - `created_at` (String)
 - `engagement_report_day_of_week` (Number)
 - `engagement_report_enabled` (Boolean)

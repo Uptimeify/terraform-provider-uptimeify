@@ -273,6 +273,7 @@ resource "uptimeify_im_team" "t" {
   engagement_report_enabled     = true
   engagement_report_day_of_week = 1
   engagement_report_time        = "08:30"
+  bridge_url                    = "https://meet.example.com/tfacc-bridge?pwd=1"
 `
 	tfresource.Test(t, tfresource.TestCase{
 		PreCheck:                 func() { accPreCheck(t) },
@@ -291,6 +292,7 @@ resource "uptimeify_im_team" "t" {
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "timezone", "Europe/Berlin"),
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "escalation_repeats", "2"),
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "engagement_report_time", "08:30"),
+					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "bridge_url", "https://meet.example.com/tfacc-bridge?pwd=1"),
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "analytics_enabled", "false"),
 					accCaptureInt("uptimeify_im_team.t", "id", &teamID),
 				),
@@ -304,6 +306,7 @@ data "uptimeify_im_team" "by_id"   { id = uptimeify_im_team.t.id }
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "name", name+"-2"),
 					tfresource.TestCheckNoResourceAttr("uptimeify_im_team.t", "timezone"),
 					tfresource.TestCheckNoResourceAttr("uptimeify_im_team.t", "label_color"),
+					tfresource.TestCheckNoResourceAttr("uptimeify_im_team.t", "bridge_url"),
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "escalation_repeats", "0"),
 					tfresource.TestCheckResourceAttr("uptimeify_im_team.t", "analytics_enabled", "true"),
 					accSameInt("uptimeify_im_team.t", "id", &teamID),
