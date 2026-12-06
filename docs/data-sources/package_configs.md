@@ -50,7 +50,7 @@ Read-Only:
 - `enable_keyword_check` (Boolean)
 - `enable_maintenance_windows` (Boolean)
 - `enable_pdf_reports` (Boolean)
-- `enable_post_request_escalation` (Boolean)
+- `enable_post_request_escalation` (Boolean, Deprecated) Deprecated: has no effect and will be removed after 2027-03-08 without replacement.
 - `enable_response_time_check` (Boolean)
 - `enable_size_check` (Boolean)
 - `enable_sms_alerts` (Boolean)

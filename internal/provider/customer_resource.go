@@ -181,7 +181,8 @@ func (r *customerResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 			"enable_sms_alerts":              override("Whether the organization's own SMS notifications alert about this customer. " + alertSwitchNote + " " + smsLimitNote),
 			"enable_webhook_alerts":          override("Whether the organization's own webhook notifications alert about this customer. " + alertSwitchNote),
 			"enable_integration_alerts":      override("Whether the organization's own integration notifications (Slack, PagerDuty, ...) alert about this customer. " + alertSwitchNote),
-			"enable_post_request_escalation": override("POST request escalation."),
+			"enable_post_request_escalation": schema.BoolAttribute{Optional: true, DeprecationMessage: postRequestEscalationDeprecation,
+				Description: postRequestEscalationDeprecation},
 			"delete_user_action": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("deactivate"),
 				Description: "On destroy, logins assigned only to this customer are `deactivate`d (default) or `delete`d.",
 				Validators:  []validator.String{stringvalidator.OneOf("deactivate", "delete")}},
@@ -193,6 +194,8 @@ func (r *customerResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 
 // alertSwitchNote: since 05.11.2026 (website-monitoring #680/#683) the enable_*_alerts switches of
 // package and customer govern the organization's notifications only.
+const postRequestEscalationDeprecation = "Deprecated: has no effect and will be removed after 2027-03-08 without replacement."
+
 const alertSwitchNote = "Covers only notifications to the organization (its own channels and the organization " +
 	"recipient of the email/SMS fallback); channels the customer created in their own account are never affected, the " +
 	"customer stops those by disabling or deleting them. A set value replaces the package value for this customer."

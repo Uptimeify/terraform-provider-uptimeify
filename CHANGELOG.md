@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `uptimeify_customer` and data source `uptimeify_package_configs`: `enable_post_request_escalation`
+  is deprecated. It has no effect and will be removed after 2027-03-08 without replacement.
+
 ## 0.7.0
 
 - `uptimeify_im_outbound_integration` (resource and data source): the ticket-system types `zammad`,

@@ -35,6 +35,12 @@ func computedAttrs(kinds map[string]string) map[string]schema.Attribute {
 	return out
 }
 
+func withDeprecatedPostRequestEscalation(attrs map[string]schema.Attribute) map[string]schema.Attribute {
+	attrs["enable_post_request_escalation"] = schema.BoolAttribute{Computed: true,
+		DeprecationMessage: postRequestEscalationDeprecation, Description: postRequestEscalationDeprecation}
+	return attrs
+}
+
 type organizationDataSource struct{ client *client.Client }
 
 func NewOrganizationDataSource() datasource.DataSource { return &organizationDataSource{} }
@@ -98,7 +104,7 @@ func (d *packageConfigsDataSource) Schema(_ context.Context, _ datasource.Schema
 			"defaults per package type, e.g. to look up the `package_type` of a customer.",
 		Attributes: map[string]schema.Attribute{
 			"package_configs": schema.ListNestedAttribute{Computed: true, NestedObject: schema.NestedAttributeObject{
-				Attributes: computedAttrs(map[string]string{
+				Attributes: withDeprecatedPostRequestEscalation(computedAttrs(map[string]string{
 					"id": "i", "package_type": "s", "display_name": "s", "max_urls": "i", "max_status_pages": "i", "allowed_check_country_codes": "ls",
 					"data_retention_months": "i", "check_interval_minutes": "i", "check_locations": "i",
 					"notification_delay_minutes": "i", "reminder_delay_minutes": "i", "alert_consecutive_checks": "i",
@@ -112,7 +118,7 @@ func (d *packageConfigsDataSource) Schema(_ context.Context, _ datasource.Schema
 					"flapping_enabled": "b", "flapping_incident_count": "i", "flapping_window_minutes": "i",
 					"flapping_recovery_clean_cycles": "i", "alert_repeat_interval_minutes": "i", "notes": "s",
 					"used_by_customer_count": "i",
-				}),
+				})),
 			}},
 		},
 	}
