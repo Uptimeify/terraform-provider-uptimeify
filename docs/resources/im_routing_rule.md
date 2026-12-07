@@ -26,6 +26,18 @@ resource "uptimeify_im_routing_rule" "db" {
   severity_override = "sev1"
 }
 
+# Alerts of two monitors of the built-in monitoring go to the shop team.
+resource "uptimeify_im_routing_rule" "shop" {
+  team_id  = 8
+  priority = 20
+  match = {
+    monitors = [
+      { monitor_type = "website", monitor_id = tonumber(uptimeify_website.shop.id) },
+      { monitor_type = "dns", monitor_id = tonumber(uptimeify_dns_monitor.shop.id) },
+    ]
+  }
+}
+
 # Catch-all at the end.
 resource "uptimeify_im_routing_rule" "default" {
   team_id  = 7
@@ -60,10 +72,19 @@ Optional:
 
 - `customer_ids` (List of Number) Customer ids. At most 500.
 - `field_matches` (Map of String) Payload field -> expected value, at most 50 entries.
-- `monitor_ids` (List of Number) Ids of any monitor type (website, DNS, ICMP, ...). At most 500.
+- `monitor_ids` (List of Number, Deprecated) Monitor ids without a type: `5` matches website 5 as well as DNS monitor 5. At most 500. Use `monitors` instead; the API removes `monitor_ids` on 2027-03-08.
+- `monitors` (Attributes List) Monitors by type and id. Matches only alerts from the built-in monitoring. At most 500. (see [below for nested schema](#nestedatt--match--monitors))
 - `severity` (List of String) `sev1` to `sev4`.
 - `source_ids` (List of Number) Alert source ids. At most 500.
 - `tags` (List of String) Alert tags. At most 200.
+
+<a id="nestedatt--match--monitors"></a>
+### Nested Schema for `match.monitors`
+
+Required:
+
+- `monitor_id` (Number) Numeric id of the monitor within its type, e.g. `tonumber(uptimeify_website.shop.id)`.
+- `monitor_type` (String) `website` (also heartbeat and browser monitors), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp` or `imap_pop`.
 
 ## Import
 

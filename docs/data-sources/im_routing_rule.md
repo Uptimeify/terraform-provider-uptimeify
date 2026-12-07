@@ -42,7 +42,16 @@ Read-Only:
 
 - `customer_ids` (List of Number) Customer ids. At most 500.
 - `field_matches` (Map of String) Payload field -> expected value, at most 50 entries.
-- `monitor_ids` (List of Number) Ids of any monitor type (website, DNS, ICMP, ...). At most 500.
+- `monitor_ids` (List of Number) Monitor ids without a type: `5` matches website 5 as well as DNS monitor 5. At most 500. Use `monitors` instead; the API removes `monitor_ids` on 2027-03-08.
+- `monitors` (Attributes List) Monitors by type and id. Matches only alerts from the built-in monitoring. At most 500. (see [below for nested schema](#nestedatt--match--monitors))
 - `severity` (List of String) `sev1` to `sev4`.
 - `source_ids` (List of Number) Alert source ids. At most 500.
 - `tags` (List of String) Alert tags. At most 200.
+
+<a id="nestedatt--match--monitors"></a>
+### Nested Schema for `match.monitors`
+
+Read-Only:
+
+- `monitor_id` (Number) Numeric id of the monitor within its type, e.g. `tonumber(uptimeify_website.shop.id)`.
+- `monitor_type` (String) `website` (also heartbeat and browser monitors), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp` or `imap_pop`.

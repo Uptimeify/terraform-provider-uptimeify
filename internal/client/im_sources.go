@@ -159,12 +159,13 @@ func (c *Client) RotateBearerToken(ctx context.Context, id string) (string, erro
 
 // RoutingMatch reads only the camelCase successors (snake_case keys are deprecated twins).
 type RoutingMatch struct {
-	SourceIDs    *[]int64           `json:"sourceIds,omitempty"`
-	CustomerIDs  *[]int64           `json:"customerIds,omitempty"`
-	MonitorIDs   *[]int64           `json:"monitorIds,omitempty"`
-	Tags         *[]string          `json:"tags,omitempty"`
-	Severity     *[]string          `json:"severity,omitempty"`
-	FieldMatches *map[string]string `json:"fieldMatches,omitempty"`
+	SourceIDs    *[]int64            `json:"sourceIds,omitempty"`
+	CustomerIDs  *[]int64            `json:"customerIds,omitempty"`
+	MonitorIDs   *[]int64            `json:"monitorIds,omitempty"`
+	Monitors     *[]IMServiceMonitor `json:"monitors,omitempty"`
+	Tags         *[]string           `json:"tags,omitempty"`
+	Severity     *[]string           `json:"severity,omitempty"`
+	FieldMatches *map[string]string  `json:"fieldMatches,omitempty"`
 }
 
 type RoutingRule struct {

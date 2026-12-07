@@ -28,15 +28,23 @@ var (
 	_ resource.ResourceWithImportState = &imRoutingRuleResource{}
 )
 
+const routingMonitorIDsDeprecation = "Use `monitors` instead; the API removes `monitor_ids` on 2027-03-08."
+
 type imRoutingRuleResource struct{ client *client.Client }
 
+type routingMonitorModel struct {
+	MonitorType string `tfsdk:"monitor_type"`
+	MonitorID   int64  `tfsdk:"monitor_id"`
+}
+
 type routingMatchModel struct {
-	SourceIDs    []int64           `tfsdk:"source_ids"`
-	CustomerIDs  []int64           `tfsdk:"customer_ids"`
-	MonitorIDs   []int64           `tfsdk:"monitor_ids"`
-	Tags         []string          `tfsdk:"tags"`
-	Severity     []string          `tfsdk:"severity"`
-	FieldMatches map[string]string `tfsdk:"field_matches"`
+	SourceIDs    []int64               `tfsdk:"source_ids"`
+	CustomerIDs  []int64               `tfsdk:"customer_ids"`
+	MonitorIDs   []int64               `tfsdk:"monitor_ids"`
+	Monitors     []routingMonitorModel `tfsdk:"monitors"`
+	Tags         []string              `tfsdk:"tags"`
+	Severity     []string              `tfsdk:"severity"`
+	FieldMatches map[string]string     `tfsdk:"field_matches"`
 }
 
 // imRoutingRuleModel is shared by the uptimeify_im_routing_rule resource and data source.
@@ -52,7 +60,15 @@ type imRoutingRuleModel struct {
 }
 
 func (m *routingMatchModel) toAPI() client.RoutingMatch {
-	return client.RoutingMatch{SourceIDs: ptrSlice(m.SourceIDs), CustomerIDs: ptrSlice(m.CustomerIDs),
+	var monitors *[]client.IMServiceMonitor
+	if m.Monitors != nil {
+		refs := make([]client.IMServiceMonitor, 0, len(m.Monitors))
+		for _, mon := range m.Monitors {
+			refs = append(refs, client.IMServiceMonitor(mon))
+		}
+		monitors = &refs
+	}
+	return client.RoutingMatch{Monitors: monitors, SourceIDs: ptrSlice(m.SourceIDs), CustomerIDs: ptrSlice(m.CustomerIDs),
 		MonitorIDs: ptrSlice(m.MonitorIDs), Tags: ptrSlice(m.Tags), Severity: ptrSlice(m.Severity), FieldMatches: ptrMap(m.FieldMatches)}
 }
 
@@ -72,7 +88,13 @@ func (m *imRoutingRuleModel) fromAPI(r *client.RoutingRule) {
 	match := &routingMatchModel{SourceIDs: derefSlice(api.SourceIDs), CustomerIDs: derefSlice(api.CustomerIDs),
 		MonitorIDs: derefSlice(api.MonitorIDs), Tags: derefSlice(api.Tags), Severity: derefSlice(api.Severity),
 		FieldMatches: derefMap(api.FieldMatches)}
-	empty := match.SourceIDs == nil && match.CustomerIDs == nil && match.MonitorIDs == nil && match.Tags == nil &&
+	if api.Monitors != nil {
+		match.Monitors = make([]routingMonitorModel, 0, len(*api.Monitors))
+		for _, mon := range *api.Monitors {
+			match.Monitors = append(match.Monitors, routingMonitorModel(mon))
+		}
+	}
+	empty := match.Monitors == nil && match.SourceIDs == nil && match.CustomerIDs == nil && match.MonitorIDs == nil && match.Tags == nil &&
 		match.Severity == nil && match.FieldMatches == nil
 	if !empty || m.Match != nil {
 		m.Match = match
@@ -108,7 +130,21 @@ func (r *imRoutingRuleResource) Schema(_ context.Context, _ resource.SchemaReque
 				Attributes: map[string]schema.Attribute{
 					"source_ids":   ids("Alert source ids."),
 					"customer_ids": ids("Customer ids."),
-					"monitor_ids":  ids("Ids of any monitor type (website, DNS, ICMP, ...)."),
+					"monitor_ids": schema.ListAttribute{ElementType: types.Int64Type, Optional: true,
+						DeprecationMessage: routingMonitorIDsDeprecation,
+						Description:        "Monitor ids without a type: `5` matches website 5 as well as DNS monitor 5. At most 500. " + routingMonitorIDsDeprecation,
+						Validators:         []validator.List{listvalidator.SizeAtMost(500), listvalidator.ValueInt64sAre(int64validator.AtLeast(1))}},
+					"monitors": schema.ListNestedAttribute{
+						Optional:    true,
+						Description: "Monitors by type and id. Matches only alerts from the built-in monitoring. At most 500.",
+						Validators:  []validator.List{listvalidator.SizeAtMost(500)},
+						NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+							"monitor_type": schema.StringAttribute{Required: true, Description: "`website` (also heartbeat and browser monitors), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp` or `imap_pop`.",
+								Validators: []validator.String{stringvalidator.OneOf("website", "dns", "icmp", "smtp", "ssh", "tcp", "ftp", "imap_pop")}},
+							"monitor_id": schema.Int64Attribute{Required: true, Description: "Numeric id of the monitor within its type, e.g. `tonumber(uptimeify_website.shop.id)`.",
+								Validators: []validator.Int64{int64validator.AtLeast(1)}},
+						}},
+					},
 					"tags": schema.ListAttribute{ElementType: types.StringType, Optional: true, Description: "Alert tags. At most 200.",
 						Validators: []validator.List{listvalidator.SizeAtMost(200), listvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1))}},
 					"severity": schema.ListAttribute{ElementType: types.StringType, Optional: true, Description: "`sev1` to `sev4`.",
