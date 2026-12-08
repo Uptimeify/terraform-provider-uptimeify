@@ -30,11 +30,20 @@ resource "uptimeify_status_page_component" "support" {
   manual_status  = "operational"
 }
 
-# A third-party provider; follows its published status
+# A third-party provider; follows its published status. It must be in a third-party monitor of the
+# page's customer.
+resource "uptimeify_third_party_monitor" "acme" {
+  customer_id = uptimeify_status_page.acme.customer_id
+  name        = "Acme: external services"
+  providers   = { github = {} }
+}
+
 resource "uptimeify_status_page_component" "github" {
   status_page_id  = tonumber(uptimeify_status_page.acme.id)
   source_kind     = "dependency"
   dependency_slug = "github"
+
+  depends_on = [uptimeify_third_party_monitor.acme]
 }
 ```
 
@@ -48,7 +57,7 @@ resource "uptimeify_status_page_component" "github" {
 
 ### Optional
 
-- `dependency_slug` (String) With `source_kind = "dependency"`: provider slug from `GET /api/public/dependencies`, e.g. `github`. One component per provider and page.
+- `dependency_slug` (String) With `source_kind = "dependency"`: provider slug from `GET /api/public/dependencies`, e.g. `github`. The provider must be in an `uptimeify_third_party_monitor` of the page's customer (for a page without a customer: of the organization), otherwise the create fails with `thirdPartyMonitorRequired`. One component per provider and page.
 - `description` (String) Up to 1000 characters.
 - `group_id` (Number) Numeric id of an `uptimeify_status_page_component_group` of the same page. Unset = no group.
 - `manual_status` (String) With `source_kind = "manual"` only: `operational` (default), `degraded`, `partial_outage`, `major_outage` or `maintenance`.

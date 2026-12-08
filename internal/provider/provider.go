@@ -90,6 +90,7 @@ func (p *uptimeifyProvider) Resources(context.Context) []func() resource.Resourc
 		NewSSHMonitorResource,
 		NewFTPMonitorResource,
 		NewIMAPPopMonitorResource,
+		NewThirdPartyMonitorResource,
 		NewWebsiteResource,
 		NewIMTeamResource,
 		NewIMTeamMemberResource,
