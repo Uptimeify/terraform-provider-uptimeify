@@ -55,6 +55,7 @@ resource "uptimeify_status_page_design" "acme" {
 - `maintenance_days` (Number) How far back past maintenance is shown, 1 to 3650 days. Default `30`.
 - `maintenance_limit` (Number) 1 to 50 maintenance windows. Default `5`.
 - `page_width` (String) `sm`, `md`, `lg` (default) or `xl`.
+- `seo_title` (String) Title in the browser tab and in search results, up to 120 characters. Empty = the visible page title.
 - `show_history` (Boolean) Show availability bars. Default `true`.
 - `show_incidents` (Boolean) Default `true`. Same switch as `show_recent_incidents` of the page API.
 - `show_last_checked` (Boolean) Default `false`.
@@ -68,7 +69,6 @@ resource "uptimeify_status_page_design" "acme" {
 
 - `custom_css_stored` (String) `custom_css` as the server stored it (regenerated and minified). A change made outside Terraform shows up here and in `custom_css`.
 - `id` (String) Same as `status_page_id`.
-- `seo_title` (String) `<title>` override; not settable through the API.
 
 ## Import
 

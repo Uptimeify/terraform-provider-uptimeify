@@ -22,6 +22,8 @@ type uptimeifyProvider struct{ version string }
 type providerModel struct {
 	Endpoint types.String `tfsdk:"endpoint"`
 	APIToken types.String `tfsdk:"api_token"`
+
+	AllowPaidQuotaUpgrade types.Bool `tfsdk:"allow_paid_quota_upgrade"`
 }
 
 func New(version string) func() provider.Provider {
@@ -46,6 +48,13 @@ func (p *uptimeifyProvider) Schema(_ context.Context, _ provider.SchemaRequest, 
 				Sensitive:   true,
 				Description: "Organization API token (`wsm_...`) or customer token. Falls back to `UPTIMEIFY_API_TOKEN`.",
 			},
+			"allow_paid_quota_upgrade": schema.BoolAttribute{
+				Optional: true,
+				Description: "**Raises your bill.** Consent to a paid quota upgrade: when the monitor quota of the organization is full " +
+					"and automatic upgrades are switched on, creating or reactivating a monitor (or a customer with monitors) then moves the " +
+					"organization to the next, more expensive tier. Defaults to `false`: such a change fails with " +
+					"`paidQuotaUpgradeNotAuthorized` and nothing is bought.",
+			},
 		},
 	}
 }
@@ -64,6 +73,7 @@ func (p *uptimeifyProvider) Configure(ctx context.Context, req provider.Configur
 		return
 	}
 	c := client.New(endpoint, token, p.version)
+	c.AllowPaidQuotaUpgrade = cfg.AllowPaidQuotaUpgrade.ValueBool()
 	resp.ResourceData = c
 	resp.DataSourceData = c
 }
@@ -80,6 +90,7 @@ func (p *uptimeifyProvider) Resources(context.Context) []func() resource.Resourc
 		NewSSHMonitorResource,
 		NewFTPMonitorResource,
 		NewIMAPPopMonitorResource,
+		NewThirdPartyMonitorResource,
 		NewWebsiteResource,
 		NewIMTeamResource,
 		NewIMTeamMemberResource,

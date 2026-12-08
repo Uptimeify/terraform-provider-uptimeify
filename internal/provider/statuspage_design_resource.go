@@ -92,7 +92,7 @@ func statusLabelsFromAPI(labels map[string]string) types.Map {
 	return types.MapValueMust(types.StringType, elems)
 }
 
-// designField ties one managed attribute to its API key; seo_title is read-only (not settable).
+// designField ties one managed attribute to its API key.
 type designField struct {
 	key string
 	get func(*statusPageDesignModel) attr.Value
@@ -107,6 +107,7 @@ var designFields = []designField{
 	{"cardRadius", func(m *statusPageDesignModel) attr.Value { return m.CardRadius }},
 	{"pageWidth", func(m *statusPageDesignModel) attr.Value { return m.PageWidth }},
 	{"customTitle", func(m *statusPageDesignModel) attr.Value { return m.CustomTitle }},
+	{"seoTitle", func(m *statusPageDesignModel) attr.Value { return m.SEOTitle }},
 	{"customSubtitle", func(m *statusPageDesignModel) attr.Value { return m.CustomSubtitle }},
 	{"showPoweredBy", func(m *statusPageDesignModel) attr.Value { return m.ShowPoweredBy }},
 	{"showUptimeStats", func(m *statusPageDesignModel) attr.Value { return m.ShowUptimeStats }},
@@ -241,7 +242,7 @@ func (r *statusPageDesignResource) Schema(_ context.Context, _ resource.SchemaRe
 			"card_radius":       enum("`none`, `md` (default) or `xl`.", "none", "md", "xl"),
 			"page_width":        enum("`sm`, `md`, `lg` (default) or `xl`.", "sm", "md", "lg", "xl"),
 			"custom_title":      text("Visible page title, up to 120 characters. Empty = the page name.", 120),
-			"seo_title":         schema.StringAttribute{Computed: true, Description: "`<title>` override; not settable through the API."},
+			"seo_title":         text("Title in the browser tab and in search results, up to 120 characters. Empty = the visible page title.", 120),
 			"custom_subtitle":   text("Up to 200 characters.", 200),
 			"show_powered_by":   flag("Default `true`."),
 			"show_uptime_stats": flag("Default `true`."),

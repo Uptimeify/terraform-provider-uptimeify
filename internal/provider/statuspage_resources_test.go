@@ -391,6 +391,7 @@ resource "uptimeify_status_page_design" "d" {
   history_days    = 14
   show_powered_by = false
   custom_title    = "tfacc title"
+  seo_title       = "tfacc seo"
   custom_css      = ".tfacc { color: red; }"
   status_labels   = { operational = "tfacc ok", major_outage = "tfacc down" }`)
 	// the map is the complete list: dropping a state resets it to the default text
@@ -399,6 +400,7 @@ resource "uptimeify_status_page_design" "d" {
   history_days    = 14
   show_powered_by = false
   custom_title    = "tfacc title"
+  seo_title       = "tfacc seo"
   custom_css      = ".tfacc { color: red; }"
   status_labels   = { degraded = "tfacc slow" }`)
 
@@ -426,6 +428,7 @@ resource "uptimeify_status_page_design" "d" {
 					tfresource.TestCheckResourceAttr(r, "layout", "cards"),
 					tfresource.TestCheckResourceAttr(r, "show_powered_by", "false"),
 					tfresource.TestCheckResourceAttr(r, "custom_title", "tfacc title"),
+					tfresource.TestCheckResourceAttr(r, "seo_title", "tfacc seo"),
 					tfresource.TestCheckResourceAttr(r, "history_days", "14"),
 					tfresource.TestCheckResourceAttr(r, "custom_css", ".tfacc { color: red; }"),
 					tfresource.TestCheckResourceAttr(r, "custom_css_stored", ".tfacc{color:red}"),
