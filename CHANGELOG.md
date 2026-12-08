@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
 - `uptimeify_im_routing_rule` (resource and data source): `match.monitors` selects monitors by type
   and id. `match.monitor_ids` is deprecated (an id without a type matches every monitor type) and
