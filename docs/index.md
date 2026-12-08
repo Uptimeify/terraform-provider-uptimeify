@@ -30,5 +30,6 @@ provider "uptimeify" {}
 
 ### Optional
 
+- `allow_paid_quota_upgrade` (Boolean) **Raises your bill.** Consent to a paid quota upgrade: when the monitor quota of the organization is full and automatic upgrades are switched on, creating or reactivating a monitor (or a customer with monitors) then moves the organization to the next, more expensive tier. Defaults to `false`: such a change fails with `paidQuotaUpgradeNotAuthorized` and nothing is bought.
 - `api_token` (String, Sensitive) Organization API token (`wsm_...`) or customer token. Falls back to `UPTIMEIFY_API_TOKEN`.
 - `endpoint` (String) API base URL. Falls back to `UPTIMEIFY_ENDPOINT`, then `https://uptimeify.io`.
