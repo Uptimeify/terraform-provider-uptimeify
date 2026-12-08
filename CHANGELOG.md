@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `uptimeify_im_routing_rule` (resource and data source): `match.monitors` selects monitors by type
+  and id. `match.monitor_ids` is deprecated (an id without a type matches every monitor type) and
+  will be removed after 2027-03-08.
+
 ## 0.7.1
 
 - `uptimeify_customer` and data source `uptimeify_package_configs`: `enable_post_request_escalation`

@@ -11,6 +11,18 @@ resource "uptimeify_im_routing_rule" "db" {
   severity_override = "sev1"
 }
 
+# Alerts of two monitors of the built-in monitoring go to the shop team.
+resource "uptimeify_im_routing_rule" "shop" {
+  team_id  = 8
+  priority = 20
+  match = {
+    monitors = [
+      { monitor_type = "website", monitor_id = tonumber(uptimeify_website.shop.id) },
+      { monitor_type = "dns", monitor_id = tonumber(uptimeify_dns_monitor.shop.id) },
+    ]
+  }
+}
+
 # Catch-all at the end.
 resource "uptimeify_im_routing_rule" "default" {
   team_id  = 7

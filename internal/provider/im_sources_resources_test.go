@@ -68,9 +68,9 @@ func TestRoutingMatchFromAPI(t *testing.T) {
 		t.Error("match = {} should stay an object")
 	}
 	var api client.RoutingMatch
-	_ = json.Unmarshal([]byte(`{"source_ids":[3],"sourceIds":[3],"tags":[],"fieldMatches":{"env":"prod"}}`), &api)
+	_ = json.Unmarshal([]byte(`{"source_ids":[3],"sourceIds":[3],"monitors":[{"monitorType":"dns","monitorId":5}],"tags":[],"fieldMatches":{"env":"prod"}}`), &api)
 	m.fromAPI(&client.RoutingRule{ID: 1, Match: &api})
-	if got, _ := json.Marshal(m.Match.toAPI()); string(got) != `{"sourceIds":[3],"tags":[],"fieldMatches":{"env":"prod"}}` {
+	if got, _ := json.Marshal(m.Match.toAPI()); string(got) != `{"sourceIds":[3],"monitors":[{"monitorType":"dns","monitorId":5}],"tags":[],"fieldMatches":{"env":"prod"}}` {
 		t.Errorf("match round trip: %s", got)
 	}
 }
@@ -314,6 +314,19 @@ func TestAccImRoutingRule(t *testing.T) {
     field_matches = { env = "prod" }
   }`
 	updateMatch := `match = { tags = ["db"] }`
+	monitorID := os.Getenv("UPTIMEIFY_ACC_MONITOR_ID")
+	var monitorChecks []tfresource.TestCheckFunc
+	if monitorID != "" {
+		updateMatch = fmt.Sprintf(`match = {
+    tags     = ["db"]
+    monitors = [{ monitor_type = "website", monitor_id = %s }]
+  }`, monitorID)
+		monitorChecks = []tfresource.TestCheckFunc{
+			tfresource.TestCheckResourceAttr("uptimeify_im_routing_rule.r", "match.monitors.0.monitor_type", "website"),
+			tfresource.TestCheckResourceAttr("uptimeify_im_routing_rule.r", "match.monitors.0.monitor_id", monitorID),
+			tfresource.TestCheckResourceAttrPair("data.uptimeify_im_routing_rule.by_id", "match.monitors.0.monitor_id", "uptimeify_im_routing_rule.r", "match.monitors.0.monitor_id"),
+		}
+	}
 
 	tfresource.Test(t, tfresource.TestCase{
 		PreCheck:                 func() { accPreCheck(t) },
@@ -344,7 +357,7 @@ func TestAccImRoutingRule(t *testing.T) {
 				Config: routingRuleConfig(team, name, updateMatch, "priority = 20") + `
 data "uptimeify_im_routing_rule" "by_id" { id = uptimeify_im_routing_rule.r.id }
 `,
-				Check: tfresource.ComposeAggregateTestCheckFunc(
+				Check: tfresource.ComposeAggregateTestCheckFunc(append(monitorChecks,
 					tfresource.TestCheckResourceAttr("uptimeify_im_routing_rule.r", "priority", "20"),
 					tfresource.TestCheckNoResourceAttr("uptimeify_im_routing_rule.r", "severity_override"),
 					tfresource.TestCheckNoResourceAttr("uptimeify_im_routing_rule.r", "match.source_ids"),
@@ -356,7 +369,7 @@ data "uptimeify_im_routing_rule" "by_id" { id = uptimeify_im_routing_rule.r.id }
 						}
 						return nil
 					},
-				),
+				)...),
 			},
 			{ // import verify
 				ResourceName:      "uptimeify_im_routing_rule.r",
