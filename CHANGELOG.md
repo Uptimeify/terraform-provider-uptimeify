@@ -5,6 +5,9 @@
 - New resource `uptimeify_third_party_monitor`: alerts when a provider the customer depends on reports a
   problem on its own status page. Providers are a map keyed by catalog slug, each with optional
   `component_ids` and `alert_statuses`. An active monitor takes one quota slot per 10 providers.
+- `uptimeify_status_page_component` with `source_kind = "dependency"`: the API now requires the provider
+  to be in a third-party monitor of the page's customer (`thirdPartyMonitorRequired`); documentation and
+  example show how.
 
 ## 0.7.1
 

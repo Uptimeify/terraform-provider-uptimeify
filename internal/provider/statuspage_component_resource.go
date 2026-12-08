@@ -91,7 +91,9 @@ func (r *statusPageComponentResource) Schema(_ context.Context, _ resource.Schem
 				Description: "With `source_kind = \"monitor\"`: numeric monitor id, a monitor of the page's customer. One component per monitor and page.",
 				Validators:  []validator.Int64{int64validator.AtLeast(1)}},
 			"dependency_slug": schema.StringAttribute{Optional: true, PlanModifiers: replaceS,
-				Description: "With `source_kind = \"dependency\"`: provider slug from `GET /api/public/dependencies`, e.g. `github`. One component per provider and page.",
+				Description: "With `source_kind = \"dependency\"`: provider slug from `GET /api/public/dependencies`, e.g. `github`. The provider must be in an " +
+					"`uptimeify_third_party_monitor` of the page's customer (for a page without a customer: of the organization), otherwise the " +
+					"create fails with `thirdPartyMonitorRequired`. One component per provider and page.",
 				Validators:  []validator.String{stringvalidator.LengthBetween(1, 120)}},
 			"manual_status": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
 				Description: "With `source_kind = \"manual\"` only: `operational` (default), `degraded`, `partial_outage`, `major_outage` or `maintenance`.",

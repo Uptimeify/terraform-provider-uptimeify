@@ -95,12 +95,18 @@ resource "uptimeify_status_page_component" "monitor" {
 		}
 		if dep != "" {
 			c += fmt.Sprintf(`
+resource "uptimeify_third_party_monitor" "dep" {
+  customer_id = tonumber(data.uptimeify_customer.c.id)
+  name        = %q
+  providers   = { %q = {} }
+}
+
 resource "uptimeify_status_page_component" "dep" {
   status_page_id  = tonumber(uptimeify_status_page.p.id)
   source_kind     = "dependency"
-  dependency_slug = %q
+  dependency_slug = keys(uptimeify_third_party_monitor.dep.providers)[0]
 }
-`, dep)
+`, name, dep)
 		}
 		return c
 	}
