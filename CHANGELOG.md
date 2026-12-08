@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Provider: new attribute `allow_paid_quota_upgrade` (default `false`). When the monitor quota of the
+  organization is full and automatic upgrades are switched on, the API no longer buys the next tier for
+  an API token without consent and answers `paidQuotaUpgradeNotAuthorized`. Set the attribute to `true`
+  to agree to the higher price; the error message now says so.
+
 ## 0.7.1
 
 - `uptimeify_customer` and data source `uptimeify_package_configs`: `enable_post_request_escalation`

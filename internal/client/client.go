@@ -8,8 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math/rand/v2"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -33,6 +35,23 @@ type Client struct {
 	userAgent string
 	http      *http.Client
 	sleep     func(context.Context, time.Duration) error
+
+	// AllowPaidQuotaUpgrade is the user's consent that a create or reactivation at a full monitor
+	// quota may move the organization to the next, more expensive tier. Off unless set.
+	AllowPaidQuotaUpgrade bool
+}
+
+// paidQuotaPaths are the routes whose POST/PATCH body takes allowPaidQuotaUpgrade.
+var paidQuotaPaths = regexp.MustCompile(`^/api/((websites|customer-domains|[a-z-]+-monitors)(/[^/]+)?|customers/[^/]+(/domains)?)$`)
+
+func (c *Client) withPaidQuotaConsent(method, path string, in any) any {
+	body, ok := in.(map[string]any)
+	if !c.AllowPaidQuotaUpgrade || !ok || (method != http.MethodPost && method != http.MethodPatch) || !paidQuotaPaths.MatchString(path) {
+		return in
+	}
+	body = maps.Clone(body)
+	body["allowPaidQuotaUpgrade"] = true
+	return body
 }
 
 // New builds a client. endpoint is the base URL, e.g. https://uptimeify.io.
@@ -83,6 +102,11 @@ func (e *APIError) Error() string {
 			msg += "\n  - " + is.Message
 		}
 	}
+	if e.Code == "paidQuotaUpgradeNotAuthorized" {
+		msg += "\n\nThe monitor quota is full and the next tier costs more, so nothing was changed. To agree to the " +
+			"higher price, set allow_paid_quota_upgrade = true in the provider \"uptimeify\" block; otherwise " +
+			"remove or disable a monitor first."
+	}
 	return msg
 }
 
@@ -106,7 +130,7 @@ func IsNotFound(err error) bool {
 // Do sends method path with in as JSON body (nil = no body) and decodes the answer into out (nil = discard).
 func (c *Client) Do(ctx context.Context, method, path string, in, out any) error {
 	var body []byte
-	if in != nil {
+	if in = c.withPaidQuotaConsent(method, path, in); in != nil {
 		var err error
 		if body, err = json.Marshal(in); err != nil {
 			return err

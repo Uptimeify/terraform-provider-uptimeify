@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -181,5 +182,58 @@ func TestListIMChatWorkspaces(t *testing.T) {
 	ws, err := c.ListIMChatWorkspaces(context.Background())
 	if err != nil || len(ws) != 1 || ws[0].ID != 4 || ws[0].ExternalTeamID != "T1" || ws[0].Name != nil {
 		t.Fatalf("got %+v, %v", ws, err)
+	}
+}
+
+// The consent raises the customer's bill: off by default, sent only where the API takes it.
+func TestPaidQuotaConsent(t *testing.T) {
+	var got map[string]any
+	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		got = nil
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		_, _ = w.Write([]byte(`{}`))
+	})
+	for _, tc := range []struct {
+		method, path string
+		consent      bool
+		want         bool
+	}{
+		{"POST", "/api/websites", false, false},
+		{"POST", "/api/websites", true, true},
+		{"PATCH", "/api/websites/7", true, true},
+		{"POST", "/api/dns-monitors", true, true},
+		{"PATCH", "/api/imap-pop-monitors/7", true, true},
+		{"POST", "/api/third-party-monitors", true, true},
+		{"POST", "/api/customers/7/domains", true, true},
+		{"PATCH", "/api/customer-domains/7", true, true},
+		{"PATCH", "/api/customers/7", true, true},
+		{"POST", "/api/customers", true, false},
+		{"POST", "/api/customers/7/ips", true, false},
+		{"POST", "/api/websites/7/heartbeat-token/rotate", true, false},
+		{"POST", "/api/tags", true, false},
+		{"PUT", "/api/websites/7", true, false},
+	} {
+		c.AllowPaidQuotaUpgrade = tc.consent
+		in := map[string]any{"name": "x"}
+		if err := c.Do(context.Background(), tc.method, tc.path, in, nil); err != nil {
+			t.Fatal(err)
+		}
+		if v, sent := got["allowPaidQuotaUpgrade"]; sent != tc.want || (sent && v != true) || got["name"] != "x" {
+			t.Errorf("%s %s consent=%v: sent %v", tc.method, tc.path, tc.consent, got)
+		}
+		if len(in) != 1 {
+			t.Errorf("caller's body changed: %v", in)
+		}
+	}
+}
+
+func TestPaidQuotaError(t *testing.T) {
+	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"statusCode":403,"statusMessage":"Monitor quota reached at 50 monitors.","data":{"code":"paidQuotaUpgradeNotAuthorized"}}`))
+	})
+	_, err := c.CreateMonitor(context.Background(), "dns-monitors", map[string]any{})
+	if err == nil || !strings.Contains(err.Error(), "allow_paid_quota_upgrade = true") || !strings.Contains(err.Error(), "50 monitors") {
+		t.Fatalf("got %v", err)
 	}
 }
