@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- New resource `uptimeify_third_party_monitor`: alerts when a provider the customer depends on reports a
+  problem on its own status page. Providers are a map keyed by catalog slug, each with optional
+  `component_ids` and `alert_statuses`. An active monitor takes one quota slot per 10 providers.
+
 ## 0.7.1
 
 - `uptimeify_customer` and data source `uptimeify_package_configs`: `enable_post_request_escalation`

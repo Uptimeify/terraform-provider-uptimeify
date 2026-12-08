@@ -61,6 +61,8 @@ var parityEndpoints = map[string]func() resource.Resource{
 	"PATCH /api/ftp-monitors/{id}":                        NewFTPMonitorResource,
 	"POST /api/imap-pop-monitors":                         NewIMAPPopMonitorResource,
 	"PATCH /api/imap-pop-monitors/{id}":                   NewIMAPPopMonitorResource,
+	"POST /api/third-party-monitors":                      NewThirdPartyMonitorResource,
+	"PATCH /api/third-party-monitors/{id}":                NewThirdPartyMonitorResource,
 	"PUT /api/im/users/{userId}/notification-settings":    NewUserNotificationSettingsResource,
 	"PUT /api/im/notification-template":                   NewNotificationTemplateResource,
 	"POST /api/im/services":                               NewIMServiceResource,

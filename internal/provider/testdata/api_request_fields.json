@@ -1,5 +1,6 @@
 {
   "PATCH /api/customers/{id}": [
+    "allowPaidQuotaUpgrade",
     "allowSelfService",
     "canEditManaged",
     "companyName",
@@ -381,6 +382,7 @@
     "maintenanceDays",
     "maintenanceLimit",
     "pageWidth",
+    "seoTitle",
     "showHistory",
     "showIncidents",
     "showLastChecked",
@@ -413,6 +415,14 @@
     "port",
     "status",
     "timeoutSeconds"
+  ],
+  "PATCH /api/third-party-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
+    "customerId",
+    "managementType",
+    "name",
+    "providers",
+    "status"
   ],
   "PATCH /api/websites/{id}": [
     "allowPaidQuotaUpgrade",
@@ -779,6 +789,15 @@
     "port",
     "status",
     "timeoutSeconds"
+  ],
+  "POST /api/third-party-monitors": [
+    "allowDuplicate",
+    "allowPaidQuotaUpgrade",
+    "customerId",
+    "managementType",
+    "name",
+    "providers",
+    "status"
   ],
   "POST /api/websites": [
     "allowDuplicate",
