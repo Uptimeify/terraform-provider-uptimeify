@@ -9,6 +9,10 @@
   organization is full and automatic upgrades are switched on, the API no longer buys the next tier for
   an API token without consent and answers `paidQuotaUpgradeNotAuthorized`. Set the attribute to `true`
   to agree to the higher price; the error message now says so.
+- `uptimeify_status_page_design`: `seo_title` can be set (title in the browser tab and in search
+  results).
+- Data source `uptimeify_im_on_call`: `schedule_id` of an entry is null, not `0`, when the person is on
+  call through a team-level override of a team without schedules.
 
 ## 0.7.1
 

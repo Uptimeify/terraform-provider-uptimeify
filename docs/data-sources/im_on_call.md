@@ -41,7 +41,7 @@ output "first_tier_on_call" {
 
 Read-Only:
 
-- `schedule_id` (Number)
+- `schedule_id` (Number) Null for a team-level override of a team without schedules.
 - `shift_ends_at` (String) End of the current shift (RFC 3339).
 - `team_id` (Number)
 - `user_id` (String) User id.
