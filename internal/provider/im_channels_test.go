@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"regexp"
 	"slices"
@@ -11,6 +13,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -715,6 +719,38 @@ resource "uptimeify_im_outbound_integration" "app" {
 }
 
 // Acceptance: the on-call read works for the organization and for a team (no tiers yet = empty).
+// Unit: a team-level override of a team without schedules has scheduleId null; that must not become schedule 0.
+func TestImOnCallNullSchedule(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"items":[{"teamId":1,"scheduleId":null,"userId":"a","userName":null,"userImage":null,"shiftEndsAt":"x"},` +
+			`{"teamId":1,"scheduleId":7,"userId":"b","userName":null,"userImage":null,"shiftEndsAt":"x"}]}`))
+	}))
+	defer srv.Close()
+	ctx := context.Background()
+	d := &imOnCallDataSource{client: client.New(srv.URL, "wsm_test", "test")}
+	var sch datasource.SchemaResponse
+	d.Schema(ctx, datasource.SchemaRequest{}, &sch)
+	read := func(schedule types.Int64) []imOnCallEntryModel {
+		st := tfsdk.State{Schema: sch.Schema}
+		if diags := st.Set(ctx, &imOnCallModel{TeamID: types.Int64Null(), ScheduleID: schedule}); diags.HasError() {
+			t.Fatal(diags)
+		}
+		resp := datasource.ReadResponse{State: tfsdk.State{Schema: sch.Schema}}
+		d.Read(ctx, datasource.ReadRequest{Config: tfsdk.Config{Schema: sch.Schema, Raw: st.Raw}}, &resp)
+		var m imOnCallModel
+		if resp.Diagnostics.Append(resp.State.Get(ctx, &m)...); resp.Diagnostics.HasError() {
+			t.Fatal(resp.Diagnostics)
+		}
+		return m.Entries
+	}
+	if got := read(types.Int64Null()); len(got) != 2 || !got[0].ScheduleID.IsNull() || got[1].ScheduleID.ValueInt64() != 7 {
+		t.Fatalf("all: %+v", got)
+	}
+	if got := read(types.Int64Value(7)); len(got) != 1 || got[0].UserID.ValueString() != "b" {
+		t.Fatalf("filtered: %+v", got)
+	}
+}
+
 func TestAccImOnCall(t *testing.T) {
 	team := accImTeam(t)
 	tfresource.Test(t, tfresource.TestCase{

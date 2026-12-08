@@ -158,10 +158,11 @@ func (c *Client) DeleteImOutbound(ctx context.Context, id string) error {
 	return c.Do(ctx, http.MethodDelete, "/api/im/outbound/"+url.PathEscape(id), nil, nil)
 }
 
-// ImOnCallNow is one row of GET /api/im/on-call (one per schedule).
+// ImOnCallNow is one row of GET /api/im/on-call (one per schedule; ScheduleID is null for a
+// team-level override of a team without schedules).
 type ImOnCallNow struct {
 	TeamID      int64   `json:"teamId"`
-	ScheduleID  int64   `json:"scheduleId"`
+	ScheduleID  *int64  `json:"scheduleId"`
 	UserID      string  `json:"userId"`
 	UserName    *string `json:"userName"`
 	UserImage   *string `json:"userImage"`

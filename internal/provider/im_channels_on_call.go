@@ -61,8 +61,9 @@ func (d *imOnCallDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 		"user_image": str("Avatar URL, may be null."),
 	}
 	entry := map[string]dschema.Attribute{
-		"team_id":       dschema.Int64Attribute{Computed: true},
-		"schedule_id":   dschema.Int64Attribute{Computed: true},
+		"team_id": dschema.Int64Attribute{Computed: true},
+		"schedule_id": dschema.Int64Attribute{Computed: true,
+			Description: "Null for a team-level override of a team without schedules."},
 		"shift_ends_at": str("End of the current shift (RFC 3339)."),
 	}
 	for k, v := range user {
@@ -111,10 +112,10 @@ func (d *imOnCallDataSource) Read(ctx context.Context, req datasource.ReadReques
 	}
 	m.Entries = []imOnCallEntryModel{}
 	for _, r := range rows {
-		if (!m.TeamID.IsNull() && r.TeamID != m.TeamID.ValueInt64()) || (!m.ScheduleID.IsNull() && r.ScheduleID != m.ScheduleID.ValueInt64()) {
+		if (!m.TeamID.IsNull() && r.TeamID != m.TeamID.ValueInt64()) || (!m.ScheduleID.IsNull() && !types.Int64PointerValue(r.ScheduleID).Equal(m.ScheduleID)) {
 			continue
 		}
-		m.Entries = append(m.Entries, imOnCallEntryModel{TeamID: types.Int64Value(r.TeamID), ScheduleID: types.Int64Value(r.ScheduleID),
+		m.Entries = append(m.Entries, imOnCallEntryModel{TeamID: types.Int64Value(r.TeamID), ScheduleID: types.Int64PointerValue(r.ScheduleID),
 			UserID: types.StringValue(r.UserID), UserName: types.StringPointerValue(r.UserName),
 			UserImage: types.StringPointerValue(r.UserImage), ShiftEndsAt: types.StringValue(r.ShiftEndsAt)})
 	}

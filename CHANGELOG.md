@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `uptimeify_status_page_design`: `seo_title` can be set (title in the browser tab and in search
+  results).
+- Data source `uptimeify_im_on_call`: `schedule_id` of an entry is null, not `0`, when the person is on
+  call through a team-level override of a team without schedules.
+
 ## 0.7.1
 
 - `uptimeify_customer` and data source `uptimeify_package_configs`: `enable_post_request_escalation`
