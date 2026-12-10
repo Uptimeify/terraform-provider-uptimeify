@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"regexp"
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -26,7 +27,11 @@ import (
 var (
 	_ resource.ResourceWithConfigure   = &cveMonitorResource{}
 	_ resource.ResourceWithImportState = &cveMonitorResource{}
+
+	_ resource.ResourceWithValidateConfig = &cveMonitorResource{}
 )
+
+var cveSlug = stringvalidator.RegexMatches(regexp.MustCompile(`^[a-z0-9][a-z0-9._+-]*$`), "must be a lower-case catalog slug without surrounding spaces")
 
 // immediateOff is the attribute value for the API's immediateMinSeverity null.
 const immediateOff = "none"
@@ -176,26 +181,26 @@ func (r *cveMonitorResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"management_type": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
 				Description: managementTypeDesc, Validators: []validator.String{monitorManagementTypes}},
 			"digest_interval": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
-				Description: "How advisories are mailed: `daily` (default) or `weekly` send one summary at `digest_hour`; `immediate` " +
+				Description: "How advisories are mailed: `daily` (default on create; removing the attribute keeps the current value) or `weekly` send one summary at `digest_hour`; `immediate` " +
 					"sends every reported advisory on its own. The API also knows `hourly`, `every_3_hours` and `every_12_hours` " +
 					"once the release that adds them is deployed on your instance; the value is passed through unchecked."},
 			"digest_hour": schema.Int64Attribute{Optional: true, Computed: true, PlanModifiers: keepI,
-				Description: "Hour (0 to 23) of the summary mail in `digest_timezone`. Defaults to 8.",
+				Description: "Hour (0 to 23) of the summary mail in `digest_timezone`. Defaults to 8 on create; removing the attribute keeps the current value.",
 				Validators:  []validator.Int64{int64validator.Between(0, 23)}},
 			"digest_weekday": schema.Int64Attribute{Optional: true, Computed: true, PlanModifiers: keepI,
-				Description: "Weekday of the weekly summary, ISO: 1 = Monday to 7 = Sunday. Defaults to 1.",
+				Description: "Weekday of the weekly summary, ISO: 1 = Monday to 7 = Sunday. Defaults to 1 on create; removing the attribute keeps the current value.",
 				Validators:  []validator.Int64{int64validator.Between(1, 7)}},
 			"digest_timezone": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
-				Description: "IANA time zone for `digest_hour`. Defaults to `Europe/Berlin`.",
+				Description: "IANA time zone for `digest_hour`. Defaults to `Europe/Berlin` on create; removing the attribute keeps the current value.",
 				Validators:  []validator.String{stringvalidator.LengthBetween(1, 64)}},
 			"immediate_min_severity": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
 				Description: "Advisories at or above this severity (`low`, `medium`, `high`, `critical`) are sent right away, once. " +
-					"Defaults to `critical`; `none` turns it off.",
+					"Defaults to `critical` on create; `none` turns it off. Removing the attribute keeps the current value.",
 				Validators: []validator.String{stringvalidator.OneOf("low", "medium", "high", "critical", immediateOff)}},
 			"immediate_on_kev": schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: keepB,
-				Description: "Send advisories on the CISA list of actively exploited vulnerabilities right away. Defaults to true."},
+				Description: "Send advisories on the CISA list of actively exploited vulnerabilities right away. Defaults to true on create; removing the attribute keeps the current value."},
 			"notify_im": schema.BoolAttribute{Optional: true, Computed: true, PlanModifiers: keepB,
-				Description: "Also raise an event in Incident Management for every advisory that is sent right away. Defaults to false."},
+				Description: "Also raise an event in Incident Management for every advisory that is sent right away. Defaults to false on create; removing the attribute keeps the current value."},
 			"product_count": schema.Int64Attribute{Computed: true, Description: "Number of entries."},
 			"slots":         schema.Int64Attribute{Computed: true, Description: "Quota slots the monitor takes (0 when disabled)."},
 			"allow_duplicate": schema.BoolAttribute{Optional: true, WriteOnly: true,
@@ -209,11 +214,11 @@ func (r *cveMonitorResource) Schema(_ context.Context, _ resource.SchemaRequest,
 					"a changed `version` or `min_severity` makes the entry start over (findings of the last 30 days are recorded without a notification).",
 				Validators: []validator.Set{setvalidator.SizeBetween(1, 200)},
 				NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{
-					"product_slug": schema.StringAttribute{Required: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 200)},
+					"product_slug": schema.StringAttribute{Required: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 200), cveSlug},
 						Description: "Slug of a catalog product, see the data source `uptimeify_cve_products`."},
-					"branch": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 50)},
+					"branch": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 50), trimmedText},
 						Description: "One of the branches the product offers: a version prefix for applications (`8.4`), a release for distributions (`13`). Unset = every branch."},
-					"version": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 50)},
+					"version": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 50), trimmedText},
 						Description: "Exact version, digits separated by dots (`8.4.3`). Applications only: then only advisories whose affected range contains this version are reported. Distributions answer 400 `versionNotSupported`."},
 					"min_severity": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("high"),
 						Description: "Lowest severity reported for this product: `low`, `medium`, `high` or `critical`. Defaults to `high`. Advisories without a severity are always reported.",
@@ -307,4 +312,26 @@ func (r *cveMonitorResource) Delete(ctx context.Context, req resource.DeleteRequ
 
 func (r *cveMonitorResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+func (r *cveMonitorResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var set types.Set
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("entry"), &set)...)
+	if resp.Diagnostics.HasError() || set.IsUnknown() || set.IsNull() {
+		return
+	}
+	var entries []cveEntryModel
+	resp.Diagnostics.Append(set.ElementsAs(ctx, &entries, false)...)
+	seen := map[string]bool{}
+	for _, e := range entries {
+		if e.ProductSlug.IsUnknown() || e.Branch.IsUnknown() {
+			continue
+		}
+		key := e.ProductSlug.ValueString() + "\x00" + e.Branch.ValueString() + "\x00" + strconv.FormatBool(e.Branch.IsNull())
+		if seen[key] {
+			resp.Diagnostics.AddAttributeError(path.Root("entry"), "Duplicate entry",
+				"Two entry blocks name product "+e.ProductSlug.ValueString()+" with the same branch; use one entry per product and branch.")
+		}
+		seen[key] = true
+	}
 }

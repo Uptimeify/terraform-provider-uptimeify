@@ -60,15 +60,15 @@ resource "uptimeify_cve_monitor" "this" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `allow_duplicate` (Boolean, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Create the monitor even if the customer already has a CVE monitor with one of these products and branches. Without it the create fails with 409 `monitorAlreadyExists`. Sent with create only.
-- `digest_hour` (Number) Hour (0 to 23) of the summary mail in `digest_timezone`. Defaults to 8.
-- `digest_interval` (String) How advisories are mailed: `daily` (default) or `weekly` send one summary at `digest_hour`; `immediate` sends every reported advisory on its own. The API also knows `hourly`, `every_3_hours` and `every_12_hours` once the release that adds them is deployed on your instance; the value is passed through unchecked.
-- `digest_timezone` (String) IANA time zone for `digest_hour`. Defaults to `Europe/Berlin`.
-- `digest_weekday` (Number) Weekday of the weekly summary, ISO: 1 = Monday to 7 = Sunday. Defaults to 1.
+- `digest_hour` (Number) Hour (0 to 23) of the summary mail in `digest_timezone`. Defaults to 8 on create; removing the attribute keeps the current value.
+- `digest_interval` (String) How advisories are mailed: `daily` (default on create; removing the attribute keeps the current value) or `weekly` send one summary at `digest_hour`; `immediate` sends every reported advisory on its own. The API also knows `hourly`, `every_3_hours` and `every_12_hours` once the release that adds them is deployed on your instance; the value is passed through unchecked.
+- `digest_timezone` (String) IANA time zone for `digest_hour`. Defaults to `Europe/Berlin` on create; removing the attribute keeps the current value.
+- `digest_weekday` (Number) Weekday of the weekly summary, ISO: 1 = Monday to 7 = Sunday. Defaults to 1 on create; removing the attribute keeps the current value.
 - `entry` (Block Set) A watched product, at least one, at most 200. The same product may appear once per branch. Entries that stay (same product and branch) keep their findings; removed entries lose theirs without a notification; a changed `version` or `min_severity` makes the entry start over (findings of the last 30 days are recorded without a notification). (see [below for nested schema](#nestedblock--entry))
-- `immediate_min_severity` (String) Advisories at or above this severity (`low`, `medium`, `high`, `critical`) are sent right away, once. Defaults to `critical`; `none` turns it off.
-- `immediate_on_kev` (Boolean) Send advisories on the CISA list of actively exploited vulnerabilities right away. Defaults to true.
+- `immediate_min_severity` (String) Advisories at or above this severity (`low`, `medium`, `high`, `critical`) are sent right away, once. Defaults to `critical` on create; `none` turns it off. Removing the attribute keeps the current value.
+- `immediate_on_kev` (Boolean) Send advisories on the CISA list of actively exploited vulnerabilities right away. Defaults to true on create; removing the attribute keeps the current value.
 - `management_type` (String) `managed` or `self_service`. Only organization writers choose it; customer-scoped tokens always create `self_service` entries, everyone else gets `managed` when unset.
-- `notify_im` (Boolean) Also raise an event in Incident Management for every advisory that is sent right away. Defaults to false.
+- `notify_im` (Boolean) Also raise an event in Incident Management for every advisory that is sent right away. Defaults to false on create; removing the attribute keeps the current value.
 - `status` (String) `active` (counts against the monitor quota) or `disabled` (not evaluated, no quota). Defaults to `active`.
 
 ### Read-Only

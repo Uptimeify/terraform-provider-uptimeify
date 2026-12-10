@@ -74,10 +74,11 @@ func TestCveMonitorBody(t *testing.T) {
 }
 
 type cveMock struct {
-	mu      sync.Mutex
-	row     map[string]any
-	patches []map[string]any
-	creates []map[string]any
+	mu       sync.Mutex
+	row      map[string]any
+	failNext string
+	patches  []map[string]any
+	creates  []map[string]any
 }
 
 func (m *cveMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -97,26 +98,38 @@ func (m *cveMock) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			"slug": "php", "name": "PHP", "vendor": "PHP Group", "category": "runtime", "source": "nvd",
 			"supportsVersion": true, "branches": []map[string]any{{"key": "8.4", "label": "PHP 8.4"}}}}})
 	case r.URL.Path == "/api/cve-monitors" && r.Method == http.MethodPost:
+		if m.failNext == "409" && in["allowDuplicate"] != true {
+			reply(409, map[string]any{"statusCode": 409, "data": map[string]any{"code": "monitorAlreadyExists", "existingPublicId": "22222222-2222-4222-8222-222222222222"}})
+			return
+		}
+		if m.failNext == "403" {
+			reply(403, map[string]any{"statusCode": 403, "statusMessage": "Monitor quota reached", "data": map[string]any{"code": "monitorQuotaReached"}})
+			return
+		}
 		m.creates = append(m.creates, in)
 		m.row = map[string]any{"id": 7, "publicId": "11111111-1111-4111-8111-111111111111", "organizationId": 1, "status": "active",
 			"managementType": "managed", "digestInterval": "daily", "digestHour": 8, "digestWeekday": 1, "digestTimezone": "Europe/Berlin",
 			"immediateMinSeverity": "critical", "immediateOnKev": true, "notifyIm": false}
 		m.apply(in)
 		reply(201, m.row)
-	case r.URL.Path == "/api/cve-monitors/7" && m.row == nil:
+	case isCveMonitorPath(r.URL.Path) && m.row == nil:
 		reply(404, map[string]any{"statusCode": 404, "data": map[string]any{"code": "monitorNotFound"}})
-	case r.URL.Path == "/api/cve-monitors/7" && r.Method == http.MethodGet:
+	case isCveMonitorPath(r.URL.Path) && r.Method == http.MethodGet:
 		reply(200, m.row)
-	case r.URL.Path == "/api/cve-monitors/7" && r.Method == http.MethodPatch:
+	case isCveMonitorPath(r.URL.Path) && r.Method == http.MethodPatch:
 		m.patches = append(m.patches, in)
 		m.apply(in)
 		reply(200, m.row)
-	case r.URL.Path == "/api/cve-monitors/7" && r.Method == http.MethodDelete:
+	case isCveMonitorPath(r.URL.Path) && r.Method == http.MethodDelete:
 		m.row = nil
 		reply(204, nil)
 	default:
 		reply(500, map[string]any{"statusMessage": "unexpected " + r.Method + " " + r.URL.Path})
 	}
+}
+
+func isCveMonitorPath(p string) bool {
+	return p == "/api/cve-monitors/7" || p == "/api/cve-monitors/11111111-1111-4111-8111-111111111111"
 }
 
 func (m *cveMock) apply(in map[string]any) {
@@ -185,13 +198,37 @@ func TestAccCveMonitorMock(t *testing.T) {
     product_slug = "php"
     branch       = "8.3"
   }`)
+	set := func(v string) func() { return func() { mock.mu.Lock(); mock.failNext = v; mock.mu.Unlock() } }
+	entryOnly := `  name = "n"
+  entry { product_slug = "php" }`
 	tfresource.Test(t, tfresource.TestCase{
 		ProtoV6ProviderFactories: testAccProviders,
 		Steps: []tfresource.TestStep{
 			{Config: cveMockConfig(`  name = "n"
+  entry { product_slug = "PHP" }`), PlanOnly: true, ExpectError: regexp.MustCompile(`lower-case catalog slug`)},
+			{Config: cveMockConfig(`  name = "n"
+  entry { product_slug = "php" }
+  entry { product_slug = "php" }
+  entry {
+    product_slug = "php"
+    branch       = " 8.4"
+  }`), PlanOnly: true, ExpectError: regexp.MustCompile(`surrounding spaces`)},
+			{Config: cveMockConfig(`  name = "n"
+  entry {
+    product_slug = "php"
+    branch       = "8.4"
+  }
+  entry {
+    product_slug = "php"
+    branch       = "8.4"
+    version      = "8.4.1"
+  }`), PlanOnly: true, ExpectError: regexp.MustCompile(`Duplicate entry`)},
+			{PreConfig: set("409"), Config: cveMockConfig(entryOnly), ExpectError: regexp.MustCompile(`monitorAlreadyExists|already|allow_duplicate`)},
+			{PreConfig: set("403"), Config: cveMockConfig(entryOnly), ExpectError: regexp.MustCompile(`monitorQuotaReached|quota`)},
+			{Config: cveMockConfig(`  name = "n"
   digest_hour = 24
   entry { product_slug = "php" }`), PlanOnly: true, ExpectError: regexp.MustCompile(`digest_hour`)},
-			{Config: create, Check: tfresource.ComposeAggregateTestCheckFunc(
+			{PreConfig: set(""), Config: create, Check: tfresource.ComposeAggregateTestCheckFunc(
 				tfresource.TestCheckResourceAttr(a, "id", "7"),
 				tfresource.TestCheckResourceAttr(a, "status", "active"),
 				tfresource.TestCheckResourceAttr(a, "digest_interval", "daily"),
@@ -227,6 +264,13 @@ func TestAccCveMonitorMock(t *testing.T) {
 			{Config: update, PlanOnly: true},
 			{ResourceName: a, ImportState: true, ImportStateId: "7", ImportStateVerify: true,
 				ImportStateVerifyIdentifierAttribute: "id", ImportStateVerifyIgnore: []string{"allow_duplicate"}},
+			{ResourceName: a, ImportState: true, ImportStateId: "11111111-1111-4111-8111-111111111111",
+				ImportStateCheck: func(st []*terraform.InstanceState) error {
+					if len(st) != 1 || st[0].ID != "7" || st[0].Attributes["public_id"] != "11111111-1111-4111-8111-111111111111" {
+						return fmt.Errorf("import by public id: %+v", st)
+					}
+					return nil
+				}},
 			{PreConfig: func() { mock.mu.Lock(); mock.row = nil; mock.mu.Unlock() }, Config: update, PlanOnly: true, ExpectNonEmptyPlan: true},
 			{Config: update, Check: tfresource.TestCheckResourceAttr(a, "id", "7")},
 		},
