@@ -63,6 +63,8 @@ var parityEndpoints = map[string]func() resource.Resource{
 	"PATCH /api/imap-pop-monitors/{id}":                   NewIMAPPopMonitorResource,
 	"POST /api/third-party-monitors":                      NewThirdPartyMonitorResource,
 	"PATCH /api/third-party-monitors/{id}":                NewThirdPartyMonitorResource,
+	"POST /api/cve-monitors":                              NewCveMonitorResource,
+	"PATCH /api/cve-monitors/{id}":                        NewCveMonitorResource,
 	"PUT /api/im/users/{userId}/notification-settings":    NewUserNotificationSettingsResource,
 	"PUT /api/im/notification-template":                   NewNotificationTemplateResource,
 	"POST /api/im/services":                               NewIMServiceResource,
@@ -99,6 +101,8 @@ var parityEndpoints = map[string]func() resource.Resource{
 // parityAliases maps "<endpoint> <apiField>" (or "* <apiField>" for every endpoint) to the
 // attribute that carries it when the snake_case form differs.
 var parityAliases = map[string]string{
+	"POST /api/cve-monitors products":       "entry",
+	"PATCH /api/cve-monitors/{id} products": "entry",
 	// Secrets are write-only attributes (`*_wo` plus a `*_wo_version` trigger).
 	"* accessPassword":                      "access_password_wo",
 	"* authorizationHeader":                 "authorization_header_wo",

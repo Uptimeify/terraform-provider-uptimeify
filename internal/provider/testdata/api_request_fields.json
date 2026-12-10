@@ -23,6 +23,21 @@
     "packageType",
     "status"
   ],
+  "PATCH /api/cve-monitors/{id}": [
+    "allowPaidQuotaUpgrade",
+    "customerId",
+    "digestHour",
+    "digestInterval",
+    "digestTimezone",
+    "digestWeekday",
+    "immediateMinSeverity",
+    "immediateOnKev",
+    "managementType",
+    "name",
+    "notifyIm",
+    "products",
+    "status"
+  ],
   "PATCH /api/dns-monitors/{id}": [
     "allowPaidQuotaUpgrade",
     "allowedCheckCountryCodes",
@@ -454,6 +469,22 @@
     "organizationId",
     "packageId",
     "packageType",
+    "status"
+  ],
+  "POST /api/cve-monitors": [
+    "allowDuplicate",
+    "allowPaidQuotaUpgrade",
+    "customerId",
+    "digestHour",
+    "digestInterval",
+    "digestTimezone",
+    "digestWeekday",
+    "immediateMinSeverity",
+    "immediateOnKev",
+    "managementType",
+    "name",
+    "notifyIm",
+    "products",
     "status"
   ],
   "POST /api/dns-monitors": [
