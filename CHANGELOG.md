@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- New resource `uptimeify_cve_monitor` and data source `uptimeify_cve_products`. The monitor reports newly
+  published vulnerabilities (NVD, OSV, CISA KEV) for catalog products such as PHP 8.4, nginx or Debian 13.
+  Products are `entry` blocks (`product_slug`, `branch`, `version`, `min_severity`); the digest and
+  notification settings are `digest_interval`, `digest_hour`, `digest_weekday`, `digest_timezone`,
+  `immediate_min_severity` (`none` turns it off), `immediate_on_kev` and `notify_im`. `digest_interval` is passed
+  through unchecked: `immediate`, `daily` and `weekly` work today, `hourly`, `every_3_hours` and `every_12_hours`
+  work once the API release that adds them is deployed on your instance. Each started 10 entries take one
+  monitor quota slot.
+
 ## 0.8.0
 
 - `uptimeify_im_routing_rule` (resource and data source): `match.monitors` selects monitors by type
