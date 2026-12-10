@@ -237,3 +237,38 @@ func TestPaidQuotaError(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+func TestListCveProductsPagesAndFilters(t *testing.T) {
+	var pages []string
+	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		pages = append(pages, q.Get("page"))
+		if r.URL.Path != "/api/cve-products" || q.Get("search") != "php" || q.Get("category") != "" || q.Get("perPage") != "200" {
+			t.Errorf("unexpected request %s", r.URL.String())
+		}
+		item := `{"slug":"p` + q.Get("page") + `","name":"P","vendor":null,"category":"runtime","source":"nvd","branches":[{"key":"8.4","label":"8.4"}],"supportsVersion":true}`
+		_, _ = w.Write([]byte(`{"items":[` + item + `],"total":2,"page":1,"perPage":200}`))
+	})
+	got, err := c.ListCveProducts(context.Background(), "php", "")
+	if err != nil || len(got) != 2 || got[1].Slug != "p2" || got[0].Vendor != nil || got[0].Branches[0].Key != "8.4" {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	if strings.Join(pages, ",") != "1,2" {
+		t.Errorf("pages %v", pages)
+	}
+}
+
+func TestCveMonitorPatchSendsOnlyKeys(t *testing.T) {
+	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]any
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if r.Method != http.MethodPatch || r.URL.Path != "/api/cve-monitors/7" || len(body) != 1 || body["name"] != "x" {
+			t.Errorf("unexpected %s %s %v", r.Method, r.URL.Path, body)
+		}
+		_, _ = w.Write([]byte(`{"id":7,"name":"x","immediateMinSeverity":null,"products":[]}`))
+	})
+	m, err := c.UpdateCveMonitor(context.Background(), "7", map[string]any{"name": "x"})
+	if err != nil || m.Name != "x" || m.ImmediateMinSeverity != nil {
+		t.Fatalf("got %+v, %v", m, err)
+	}
+}
