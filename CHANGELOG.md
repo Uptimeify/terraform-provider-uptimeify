@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - New resource `uptimeify_cve_monitor` and data source `uptimeify_cve_products`. The monitor reports newly
   published vulnerabilities (NVD, OSV, CISA KEV) for catalog products such as PHP 8.4, nginx or Debian 13.
