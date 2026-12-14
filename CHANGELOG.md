@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.10.0
 
 - `uptimeify_cve_monitor`: `entry` takes `versions`, a list of up to 20 exact versions (digits separated by
   dots, order kept, no duplicates) of one application branch; only advisories affecting at least one of them
