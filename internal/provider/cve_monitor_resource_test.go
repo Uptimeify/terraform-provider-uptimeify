@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -60,8 +61,22 @@ func TestCveMonitorBody(t *testing.T) {
 	}
 
 	withVersion := cveModel(t, strings.Replace(fmt.Sprintf(cveRow, `"critical"`), `"version":null`, `"version":"8.4.3"`, 1))
-	if got, want := body(false, withVersion, base), `{"products":[{"branch":"8.4","minSeverity":"high","productSlug":"php","version":"8.4.3"}]}`; got != want {
+	if got, want := body(false, withVersion, base), `{"products":[{"branch":"8.4","minSeverity":"high","productSlug":"php","versions":["8.4.3"]}]}`; got != want {
 		t.Errorf("got %s want %s", got, want)
+	}
+
+	deprecated := cveModel(t, strings.Replace(fmt.Sprintf(cveRow, `"critical"`), `"version":null`, `"version":"8.4.3"`, 1))
+	var es []cveEntryModel
+	deprecated.Entry.ElementsAs(ctx, &es, false)
+	es[0].Version, es[0].Versions = types.StringValue("8.4.3"), types.ListNull(types.StringType)
+	deprecated.Entry, _ = types.SetValueFrom(ctx, cveEntryType, es)
+	if got, want := body(false, deprecated, base), `{"products":[{"branch":"8.4","minSeverity":"high","productSlug":"php","version":"8.4.3"}]}`; got != want {
+		t.Errorf("deprecated: got %s want %s", got, want)
+	}
+
+	multi := cveModel(t, strings.Replace(fmt.Sprintf(cveRow, `"critical"`), `"version":null`, `"version":"8.4.3","versions":["8.4.5","8.4.3"]`, 1))
+	if got, want := body(false, multi, base), `{"products":[{"branch":"8.4","minSeverity":"high","productSlug":"php","versions":["8.4.5","8.4.3"]}]}`; got != want {
+		t.Errorf("versions: got %s want %s", got, want)
 	}
 
 	base.ManagementType, base.DigestInterval, base.DigestHour = types.StringUnknown(), types.StringUnknown(), types.Int64Unknown()
@@ -138,8 +153,19 @@ func (m *cveMock) apply(in map[string]any) {
 			var out []map[string]any
 			for _, p := range v.([]any) {
 				e := p.(map[string]any)
+				versions, _ := e["versions"].([]any)
+				if v, ok := e["version"].(string); ok && versions == nil {
+					versions = []any{v}
+				}
+				if versions == nil {
+					versions = []any{}
+				}
+				var first any
+				if len(versions) > 0 {
+					first = versions[0]
+				}
 				out = append(out, map[string]any{"product": map[string]any{"slug": e["productSlug"]}, "branch": e["branch"],
-					"version": e["version"], "minSeverity": e["minSeverity"]})
+					"version": first, "versions": versions, "minSeverity": e["minSeverity"]})
 			}
 			m.row["products"], m.row["productCount"], m.row["slots"] = out, len(out), 1
 			continue
@@ -198,6 +224,22 @@ func TestAccCveMonitorMock(t *testing.T) {
     product_slug = "php"
     branch       = "8.3"
   }`)
+	versionsCfg := cveMockConfig(`  name = "n2"
+  digest_interval = "weekly"
+  immediate_min_severity = "none"
+  entry {
+    product_slug = "php"
+    branch       = "8.4"
+    versions     = ["8.4.5", "8.4.3"]
+  }`)
+	deprecatedCfg := cveMockConfig(`  name = "n2"
+  digest_interval = "weekly"
+  immediate_min_severity = "none"
+  entry {
+    product_slug = "php"
+    branch       = "8.4"
+    version      = "8.4.3"
+  }`)
 	set := func(v string) func() { return func() { mock.mu.Lock(); mock.failNext = v; mock.mu.Unlock() } }
 	entryOnly := `  name = "n"
   entry { product_slug = "php" }`
@@ -223,6 +265,22 @@ func TestAccCveMonitorMock(t *testing.T) {
     branch       = "8.4"
     version      = "8.4.1"
   }`), PlanOnly: true, ExpectError: regexp.MustCompile(`Duplicate entry`)},
+			{Config: cveMockConfig(`  name = "n"
+  entry {
+    product_slug = "php"
+    version      = "8.4.1"
+    versions     = ["8.4.1"]
+  }`), PlanOnly: true, ExpectError: regexp.MustCompile(`versions`)},
+			{Config: cveMockConfig(`  name = "n"
+  entry {
+    product_slug = "php"
+    versions     = ["8.4.x"]
+  }`), PlanOnly: true, ExpectError: regexp.MustCompile(`digits separated by dots`)},
+			{Config: cveMockConfig(`  name = "n"
+  entry {
+    product_slug = "php"
+    versions     = ["8.4.1", "8.4.1"]
+  }`), PlanOnly: true, ExpectError: regexp.MustCompile(`unique|duplicate`)},
 			{PreConfig: set("409"), Config: cveMockConfig(entryOnly), ExpectError: regexp.MustCompile(`monitorAlreadyExists|already|allow_duplicate`)},
 			{PreConfig: set("403"), Config: cveMockConfig(entryOnly), ExpectError: regexp.MustCompile(`monitorQuotaReached|quota`)},
 			{Config: cveMockConfig(`  name = "n"
@@ -262,6 +320,17 @@ func TestAccCveMonitorMock(t *testing.T) {
 				},
 			)},
 			{Config: update, PlanOnly: true},
+			{Config: versionsCfg, Check: tfresource.ComposeAggregateTestCheckFunc(
+				tfresource.TestCheckTypeSetElemNestedAttrs(a, "entry.*", map[string]string{"branch": "8.4", "versions.#": "2", "versions.0": "8.4.5", "versions.1": "8.4.3"}),
+				func(*terraform.State) error {
+					p := mock.patches[len(mock.patches)-1]["products"].([]any)[0].(map[string]any)
+					if _, ok := p["version"]; ok || len(p["versions"].([]any)) != 2 {
+						return fmt.Errorf("PATCH entry: %v", p)
+					}
+					return nil
+				},
+			)},
+			{Config: versionsCfg, PlanOnly: true},
 			{ResourceName: a, ImportState: true, ImportStateId: "7", ImportStateVerify: true,
 				ImportStateVerifyIdentifierAttribute: "id", ImportStateVerifyIgnore: []string{"allow_duplicate"}},
 			{ResourceName: a, ImportState: true, ImportStateId: "11111111-1111-4111-8111-111111111111",
@@ -271,6 +340,8 @@ func TestAccCveMonitorMock(t *testing.T) {
 					}
 					return nil
 				}},
+			{Config: deprecatedCfg, Check: tfresource.TestCheckTypeSetElemNestedAttrs(a, "entry.*", map[string]string{"version": "8.4.3"})},
+			{Config: deprecatedCfg, PlanOnly: true},
 			{PreConfig: func() { mock.mu.Lock(); mock.row = nil; mock.mu.Unlock() }, Config: update, PlanOnly: true, ExpectNonEmptyPlan: true},
 			{Config: update, Check: tfresource.TestCheckResourceAttr(a, "id", "7")},
 		},
@@ -342,4 +413,65 @@ func TestAccCveMonitor(t *testing.T) {
 			{Config: update, Check: save},
 		},
 	})
+}
+
+func TestCveEntryVersionsMapping(t *testing.T) {
+	ctx := context.Background()
+	row := func(products string) *client.CveMonitor {
+		var r client.CveMonitor
+		raw := strings.Replace(fmt.Sprintf(cveRow, `null`), `"products":[{"product":{"slug":"php"},"branch":"8.4","version":null,"minSeverity":"high"}]`, `"products":[`+products+`]`, 1)
+		if err := json.Unmarshal([]byte(raw), &r); err != nil {
+			t.Fatal(err)
+		}
+		return &r
+	}
+	entryOf := func(m *cveMonitorModel) cveEntryModel {
+		var es []cveEntryModel
+		if d := m.Entry.ElementsAs(ctx, &es, false); d.HasError() || len(es) != 1 {
+			t.Fatal(d, es)
+		}
+		return es[0]
+	}
+	prior := func(version types.String, versions types.List) types.Set {
+		s, d := types.SetValueFrom(ctx, cveEntryType, []cveEntryModel{{ProductSlug: types.StringValue("php"), Branch: types.StringValue("8.4"),
+			Version: version, Versions: versions, MinSeverity: types.StringValue("high")}})
+		if d.HasError() {
+			t.Fatal(d)
+		}
+		return s
+	}
+	one := `{"product":{"slug":"php"},"branch":"8.4","version":"8.4.3","versions":["8.4.3"],"minSeverity":"high"}`
+	two := `{"product":{"slug":"php"},"branch":"8.4","version":"8.4.3","versions":["8.4.3","8.4.5"],"minSeverity":"high"}`
+	none := `{"product":{"slug":"php"},"branch":"8.4","version":null,"versions":[],"minSeverity":"high"}`
+	nullList := types.ListNull(types.StringType)
+
+	m := &cveMonitorModel{Entry: prior(types.StringValue("8.4.3"), nullList)}
+	m.fromAPI(ctx, row(one))
+	if e := entryOf(m); e.Version.ValueString() != "8.4.3" || !e.Versions.IsNull() {
+		t.Errorf("deprecated version must stay in version: %+v", e)
+	}
+
+	m = &cveMonitorModel{}
+	m.fromAPI(ctx, row(one))
+	if e := entryOf(m); !e.Version.IsNull() || len(e.Versions.Elements()) != 1 {
+		t.Errorf("import must fill versions: %+v", e)
+	}
+
+	m = &cveMonitorModel{Entry: prior(types.StringValue("8.4.3"), nullList)}
+	m.fromAPI(ctx, row(two))
+	if e := entryOf(m); !e.Version.IsNull() || len(e.Versions.Elements()) != 2 {
+		t.Errorf("drift to two versions must show in versions: %+v", e)
+	}
+
+	m = &cveMonitorModel{Entry: prior(types.StringNull(), nullList)}
+	m.fromAPI(ctx, row(none))
+	if e := entryOf(m); !e.Version.IsNull() || !e.Versions.IsNull() {
+		t.Errorf("no versions must stay null: %+v", e)
+	}
+
+	m = &cveMonitorModel{Entry: prior(types.StringNull(), types.ListValueMust(types.StringType, []attr.Value{}))}
+	m.fromAPI(ctx, row(none))
+	if e := entryOf(m); e.Versions.IsNull() || len(e.Versions.Elements()) != 0 {
+		t.Errorf("configured empty list must stay empty: %+v", e)
+	}
 }
