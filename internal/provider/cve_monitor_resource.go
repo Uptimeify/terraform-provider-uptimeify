@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -32,6 +33,8 @@ var (
 )
 
 var cveSlug = stringvalidator.RegexMatches(regexp.MustCompile(`^[a-z0-9][a-z0-9._+-]*$`), "must be a lower-case catalog slug without surrounding spaces")
+
+var cveVersion = stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9]+(\.[0-9]+)*$`), "must be digits separated by dots, e.g. 8.4.3")
 
 // immediateOff is the attribute value for the API's immediateMinSeverity null.
 const immediateOff = "none"
@@ -63,6 +66,7 @@ type cveEntryModel struct {
 	ProductSlug types.String `tfsdk:"product_slug"`
 	Branch      types.String `tfsdk:"branch"`
 	Version     types.String `tfsdk:"version"`
+	Versions    types.List   `tfsdk:"versions"`
 	MinSeverity types.String `tfsdk:"min_severity"`
 }
 
@@ -70,6 +74,7 @@ var cveEntryType = types.ObjectType{AttrTypes: map[string]attr.Type{
 	"product_slug": types.StringType,
 	"branch":       types.StringType,
 	"version":      types.StringType,
+	"versions":     types.ListType{ElemType: types.StringType},
 	"min_severity": types.StringType,
 }}
 
@@ -100,14 +105,59 @@ func (m *cveMonitorModel) fromAPI(ctx context.Context, row *client.CveMonitor) d
 	m.NotifyIm = types.BoolValue(row.NotifyIm)
 	m.ProductCount = types.Int64Value(row.ProductCount)
 	m.Slots = types.Int64Value(row.Slots)
+	var diags diag.Diagnostics
+	prior := map[string]cveEntryModel{}
+	if !m.Entry.IsNull() && !m.Entry.IsUnknown() {
+		var old []cveEntryModel
+		diags.Append(m.Entry.ElementsAs(ctx, &old, false)...)
+		for _, e := range old {
+			prior[cveEntryKey(e.ProductSlug.ValueString(), optStringPtr(e.Branch))] = e
+		}
+	}
 	entries := make([]cveEntryModel, 0, len(row.Products))
 	for _, p := range row.Products {
-		entries = append(entries, cveEntryModel{ProductSlug: types.StringValue(p.Product.Slug),
-			Branch: optString(p.Branch), Version: optString(p.Version), MinSeverity: types.StringValue(p.MinSeverity)})
+		e := cveEntryModel{ProductSlug: types.StringValue(p.Product.Slug), Branch: optString(p.Branch),
+			Version: types.StringNull(), Versions: types.ListNull(types.StringType), MinSeverity: types.StringValue(p.MinSeverity)}
+		versions := p.Versions
+		if len(versions) == 0 && p.Version != nil {
+			versions = []string{*p.Version}
+		}
+		old, had := prior[cveEntryKey(p.Product.Slug, p.Branch)]
+		switch {
+		case len(versions) == 0:
+			if had && !old.Versions.IsNull() && !old.Versions.IsUnknown() {
+				e.Versions = types.ListValueMust(types.StringType, []attr.Value{})
+			}
+		case len(versions) == 1 && had && !old.Version.IsNull() && old.Versions.IsNull():
+			e.Version = types.StringValue(versions[0])
+		default:
+			vals := make([]attr.Value, len(versions))
+			for i, v := range versions {
+				vals[i] = types.StringValue(v)
+			}
+			e.Versions = types.ListValueMust(types.StringType, vals)
+		}
+		entries = append(entries, e)
 	}
-	var diags diag.Diagnostics
-	m.Entry, diags = types.SetValueFrom(ctx, cveEntryType, entries)
+	var d diag.Diagnostics
+	m.Entry, d = types.SetValueFrom(ctx, cveEntryType, entries)
+	diags.Append(d...)
 	return diags
+}
+
+func optStringPtr(s types.String) *string {
+	if s.IsNull() || s.IsUnknown() {
+		return nil
+	}
+	v := s.ValueString()
+	return &v
+}
+
+func cveEntryKey(slug string, branch *string) string {
+	if branch == nil {
+		return slug + "\x00-"
+	}
+	return slug + "\x00+" + *branch
 }
 
 func (m *cveMonitorModel) body(ctx context.Context, create bool, prior *cveMonitorModel) (map[string]any, diag.Diagnostics) {
@@ -140,7 +190,14 @@ func (m *cveMonitorModel) body(ctx context.Context, create bool, prior *cveMonit
 			if !e.Branch.IsNull() {
 				item["branch"] = e.Branch.ValueString()
 			}
-			if !e.Version.IsNull() {
+			if !e.Versions.IsNull() && !e.Versions.IsUnknown() {
+				var vs []string
+				diags.Append(e.Versions.ElementsAs(ctx, &vs, false)...)
+				if vs == nil {
+					vs = []string{}
+				}
+				item["versions"] = vs
+			} else if !e.Version.IsNull() {
 				item["version"] = e.Version.ValueString()
 			}
 			list = append(list, item)
@@ -211,15 +268,23 @@ func (r *cveMonitorResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"entry": schema.SetNestedBlock{
 				Description: "A watched product, at least one, at most 200. The same product may appear once per branch. " +
 					"Entries that stay (same product and branch) keep their findings; removed entries lose theirs without a notification; " +
-					"a changed `version` or `min_severity` makes the entry start over (findings of the last 30 days are recorded without a notification).",
+					"a changed `versions` or `min_severity` makes the entry start over (findings of the last 30 days are recorded without a notification).",
 				Validators: []validator.Set{setvalidator.SizeBetween(1, 200)},
 				NestedObject: schema.NestedBlockObject{Attributes: map[string]schema.Attribute{
 					"product_slug": schema.StringAttribute{Required: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 200), cveSlug},
 						Description: "Slug of a catalog product, see the data source `uptimeify_cve_products`."},
 					"branch": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 50), trimmedText},
 						Description: "One of the branches the product offers: a version prefix for applications (`8.4`), a release for distributions (`13`). Unset = every branch."},
-					"version": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 50), trimmedText},
-						Description: "Exact version, digits separated by dots (`8.4.3`). Applications only: then only advisories whose affected range contains this version are reported. Distributions answer 400 `versionNotSupported`."},
+					"version": schema.StringAttribute{Optional: true, DeprecationMessage: "Use `versions` instead; `version = \"8.4.3\"` equals `versions = [\"8.4.3\"]`.",
+						Validators: []validator.String{stringvalidator.LengthBetween(1, 50), trimmedText,
+							stringvalidator.ConflictsWith(path.MatchRelative().AtParent().AtName("versions"))},
+						Description: "Deprecated, use `versions`. Exact version, digits separated by dots (`8.4.3`). Applications only. Cannot be combined with `versions`."},
+					"versions": schema.ListAttribute{Optional: true, ElementType: types.StringType,
+						Validators: []validator.List{listvalidator.SizeAtMost(20), listvalidator.UniqueValues(),
+							listvalidator.ValueStringsAre(stringvalidator.LengthBetween(1, 50), cveVersion)},
+						Description: "Exact versions, at most 20, each digits separated by dots (`8.4.3`), inside `branch`. Applications only: then only advisories whose " +
+							"affected range contains at least one of them are reported. Order is kept; each version may appear once. " +
+							"Unset or empty = no version check. Distributions answer 400 `versionNotSupported`."},
 					"min_severity": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("high"),
 						Description: "Lowest severity reported for this product: `low`, `medium`, `high` or `critical`. Defaults to `high`. Advisories without a severity are always reported.",
 						Validators:  []validator.String{severity}},

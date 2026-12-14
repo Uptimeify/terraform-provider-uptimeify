@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `uptimeify_cve_monitor`: `entry` takes `versions`, a list of up to 20 exact versions (digits separated by
+  dots, order kept, no duplicates) of one application branch; only advisories affecting at least one of them
+  are reported. `entry.version` is deprecated and conflicts with `versions`; existing configurations that use
+  `version` plan without changes and keep sending `version`. After `terraform import` the versions are in
+  `versions`. Needs the Uptimeify API release that accepts `versions`.
+
 ## 0.9.0
 
 - New resource `uptimeify_cve_monitor` and data source `uptimeify_cve_products`. The monitor reports newly

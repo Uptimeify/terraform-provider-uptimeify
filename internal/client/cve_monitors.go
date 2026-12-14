@@ -32,9 +32,10 @@ type CveEntry struct {
 	Product struct {
 		Slug string `json:"slug"`
 	} `json:"product"`
-	Branch      *string `json:"branch"`
-	Version     *string `json:"version"`
-	MinSeverity string  `json:"minSeverity"`
+	Branch      *string  `json:"branch"`
+	Version     *string  `json:"version"`
+	Versions    []string `json:"versions"`
+	MinSeverity string   `json:"minSeverity"`
 }
 
 type CveProductBranch struct {

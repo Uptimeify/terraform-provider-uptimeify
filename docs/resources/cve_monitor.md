@@ -32,7 +32,7 @@ resource "uptimeify_cve_monitor" "this" {
   entry {
     product_slug = "php"
     branch       = "8.4"
-    version      = "8.4.3"
+    versions     = ["8.4.3", "8.4.5"]
     min_severity = "medium"
   }
 
@@ -64,7 +64,7 @@ resource "uptimeify_cve_monitor" "this" {
 - `digest_interval` (String) How advisories are mailed: `daily` (default on create; removing the attribute keeps the current value) or `weekly` send one summary at `digest_hour`; `immediate` sends every reported advisory on its own. The API also knows `hourly`, `every_3_hours` and `every_12_hours` once the release that adds them is deployed on your instance; the value is passed through unchecked.
 - `digest_timezone` (String) IANA time zone for `digest_hour`. Defaults to `Europe/Berlin` on create; removing the attribute keeps the current value.
 - `digest_weekday` (Number) Weekday of the weekly summary, ISO: 1 = Monday to 7 = Sunday. Defaults to 1 on create; removing the attribute keeps the current value.
-- `entry` (Block Set) A watched product, at least one, at most 200. The same product may appear once per branch. Entries that stay (same product and branch) keep their findings; removed entries lose theirs without a notification; a changed `version` or `min_severity` makes the entry start over (findings of the last 30 days are recorded without a notification). (see [below for nested schema](#nestedblock--entry))
+- `entry` (Block Set) A watched product, at least one, at most 200. The same product may appear once per branch. Entries that stay (same product and branch) keep their findings; removed entries lose theirs without a notification; a changed `versions` or `min_severity` makes the entry start over (findings of the last 30 days are recorded without a notification). (see [below for nested schema](#nestedblock--entry))
 - `immediate_min_severity` (String) Advisories at or above this severity (`low`, `medium`, `high`, `critical`) are sent right away, once. Defaults to `critical` on create; `none` turns it off. Removing the attribute keeps the current value.
 - `immediate_on_kev` (Boolean) Send advisories on the CISA list of actively exploited vulnerabilities right away. Defaults to true on create; removing the attribute keeps the current value.
 - `management_type` (String) `managed` or `self_service`. Only organization writers choose it; customer-scoped tokens always create `self_service` entries, everyone else gets `managed` when unset.
@@ -90,7 +90,8 @@ Optional:
 
 - `branch` (String) One of the branches the product offers: a version prefix for applications (`8.4`), a release for distributions (`13`). Unset = every branch.
 - `min_severity` (String) Lowest severity reported for this product: `low`, `medium`, `high` or `critical`. Defaults to `high`. Advisories without a severity are always reported.
-- `version` (String) Exact version, digits separated by dots (`8.4.3`). Applications only: then only advisories whose affected range contains this version are reported. Distributions answer 400 `versionNotSupported`.
+- `version` (String, Deprecated) Deprecated, use `versions`. Exact version, digits separated by dots (`8.4.3`). Applications only. Cannot be combined with `versions`.
+- `versions` (List of String) Exact versions, at most 20, each digits separated by dots (`8.4.3`), inside `branch`. Applications only: then only advisories whose affected range contains at least one of them are reported. Order is kept; each version may appear once. Unset or empty = no version check. Distributions answer 400 `versionNotSupported`.
 
 ## Import
 

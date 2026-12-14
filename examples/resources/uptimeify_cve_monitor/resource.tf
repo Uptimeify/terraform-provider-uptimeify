@@ -17,7 +17,7 @@ resource "uptimeify_cve_monitor" "this" {
   entry {
     product_slug = "php"
     branch       = "8.4"
-    version      = "8.4.3"
+    versions     = ["8.4.3", "8.4.5"]
     min_severity = "medium"
   }
 
