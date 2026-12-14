@@ -331,8 +331,6 @@ func TestAccCveMonitorMock(t *testing.T) {
 				},
 			)},
 			{Config: versionsCfg, PlanOnly: true},
-			{Config: deprecatedCfg, Check: tfresource.TestCheckTypeSetElemNestedAttrs(a, "entry.*", map[string]string{"version": "8.4.3"})},
-			{Config: deprecatedCfg, PlanOnly: true},
 			{ResourceName: a, ImportState: true, ImportStateId: "7", ImportStateVerify: true,
 				ImportStateVerifyIdentifierAttribute: "id", ImportStateVerifyIgnore: []string{"allow_duplicate"}},
 			{ResourceName: a, ImportState: true, ImportStateId: "11111111-1111-4111-8111-111111111111",
@@ -342,6 +340,8 @@ func TestAccCveMonitorMock(t *testing.T) {
 					}
 					return nil
 				}},
+			{Config: deprecatedCfg, Check: tfresource.TestCheckTypeSetElemNestedAttrs(a, "entry.*", map[string]string{"version": "8.4.3"})},
+			{Config: deprecatedCfg, PlanOnly: true},
 			{PreConfig: func() { mock.mu.Lock(); mock.row = nil; mock.mu.Unlock() }, Config: update, PlanOnly: true, ExpectNonEmptyPlan: true},
 			{Config: update, Check: tfresource.TestCheckResourceAttr(a, "id", "7")},
 		},
