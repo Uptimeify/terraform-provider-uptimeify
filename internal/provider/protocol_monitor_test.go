@@ -11,11 +11,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
@@ -92,6 +96,7 @@ func TestSMTPPatchSecrets(t *testing.T) {
 			AuthUser: types.StringValue(user), AuthPassWO: types.StringNull(), AuthPassWOVersion: types.Int64Value(version),
 		}
 		m.CheckMode = types.StringValue(mode)
+		m.ExpectedState = types.StringValue("up")
 		m.Port = types.Int64Null()
 		m.Name = types.StringValue("x")
 		m.AllowedCheckCountryCodes = types.SetNull(types.StringType)
@@ -124,6 +129,57 @@ func TestSMTPPatchSecrets(t *testing.T) {
 	}
 	if got := body(mk("u", 1, "tcp"), mk("u", 1, "protocol")); got != `{"checkMode":"tcp"}` {
 		t.Errorf("enter tcp mode: %s", got)
+	}
+	down := mk("u", 1, "tcp")
+	down.ExpectedState = types.StringValue("down")
+	if got := body(down, mk("u", 1, "protocol")); got != `{"checkMode":"tcp","expectedState":"down"}` {
+		t.Errorf("expect closed port: %s", got)
+	}
+	if got, want := body(mk("u", 1, "protocol"), down),
+		`{"checkMode":"protocol","expectedState":"up","smtpConfig":{"auth":{"pass":"s3cret","user":"u"},"ignoreTls":false,"requireTls":false,"secure":false}}`; got != want {
+		t.Errorf("back to protocol:\n got %s\nwant %s", got, want)
+	}
+}
+
+func TestICMPPatchExpectedState(t *testing.T) {
+	ctx := context.Background()
+	mk := func(state string) *icmpMonitorModel {
+		return &icmpMonitorModel{PacketSize: types.Int64Value(64), Count: types.Int64Null(), ExpectedState: types.StringValue(state)}
+	}
+	b := newBody(false)
+	mk("down").put(ctx, b, nil, mk("up"))
+	if out, _ := json.Marshal(b.body); string(out) != `{"expectedState":"down"}` {
+		t.Errorf("body: %s", out)
+	}
+	m := mk("up")
+	m.read(ctx, &client.MonitorRow{ExpectedState: "down"})
+	if m.ExpectedState.ValueString() != "down" {
+		t.Errorf("read: %s", m.ExpectedState)
+	}
+}
+
+func TestDownNeedsTCP(t *testing.T) {
+	ctx := context.Background()
+	for _, c := range []struct {
+		state string
+		mode  any
+		fails bool
+	}{
+		{"down", "tcp", false},
+		{"down", "protocol", true},
+		{"down", nil, true},
+		{"down", tftypes.UnknownValue, false},
+		{"up", "protocol", false},
+	} {
+		sch := schema.Schema{Attributes: map[string]schema.Attribute{"check_mode": schema.StringAttribute{Optional: true}}}
+		cfg := tfsdk.Config{Schema: sch, Raw: tftypes.NewValue(sch.Type().TerraformType(ctx),
+			map[string]tftypes.Value{"check_mode": tftypes.NewValue(tftypes.String, c.mode)})}
+		var resp validator.StringResponse
+		downNeedsTCP{}.ValidateString(ctx, validator.StringRequest{
+			Path: path.Root("expected_state"), Config: cfg, ConfigValue: types.StringValue(c.state)}, &resp)
+		if resp.Diagnostics.HasError() != c.fails {
+			t.Errorf("%s with check_mode %v: %v", c.state, c.mode, resp.Diagnostics)
+		}
 	}
 }
 
@@ -352,15 +408,18 @@ func TestAccICMPMonitor(t *testing.T) {
   packet_size = 64
   ping_count  = 3
   status      = "maintenance"
+  expected_state = "down"
 `, name),
 		tfresource.ComposeAggregateTestCheckFunc(
 			tfresource.TestCheckNoResourceAttr(a, "packet_size"),
 			tfresource.TestCheckNoResourceAttr(a, "ping_count"),
+			tfresource.TestCheckResourceAttr(a, "expected_state", "up"),
 		),
 		tfresource.ComposeAggregateTestCheckFunc(
 			tfresource.TestCheckResourceAttr(a, "packet_size", "64"),
 			tfresource.TestCheckResourceAttr(a, "ping_count", "3"),
 			tfresource.TestCheckResourceAttr(a, "status", "maintenance"),
+			tfresource.TestCheckResourceAttr(a, "expected_state", "down"),
 		),
 	)
 }
@@ -515,4 +574,25 @@ func TestAccIMAPPOPMonitor(t *testing.T) {
 		),
 		"password_wo", "password_wo_version",
 	)
+}
+
+func TestAccPortMonitorExpectedState(t *testing.T) {
+	for typ, kind := range map[string]string{"smtp": "smtp-monitors", "ssh": "ssh-monitors", "ftp": "ftp-monitors", "imap_pop": "imap-pop-monitors"} {
+		t.Run(typ, func(t *testing.T) {
+			a := "uptimeify_" + typ + "_monitor.m"
+			cfg := func(state string) string {
+				return fmt.Sprintf(`
+  name           = %q
+  hostname       = "1.1.1.1"
+  port           = 2200
+  check_mode     = "tcp"
+  expected_state = %q
+`, "tfacc-"+typ+"-expected-state", state)
+			}
+			testAccMonitor(t, typ, kind, cfg("up"), cfg("down"),
+				tfresource.TestCheckResourceAttr(a, "expected_state", "up"),
+				tfresource.TestCheckResourceAttr(a, "expected_state", "down"),
+			)
+		})
+	}
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `uptimeify_smtp_monitor`, `uptimeify_ssh_monitor`, `uptimeify_ftp_monitor`, `uptimeify_imap_pop_monitor` and
+  `uptimeify_icmp_monitor` (resources and data sources): new attribute `expected_state`. `down` alerts when the
+  port or host is reachable. Except for ICMP it needs `check_mode = "tcp"`; the plan fails otherwise. Existing
+  configurations plan without changes unless the option was set to `down` outside Terraform: then the plan sets
+  it back to `up` until the configuration says `down`.
+
 ## 0.10.0
 
 - `uptimeify_cve_monitor`: `entry` takes `versions`, a list of up to 20 exact versions (digits separated by

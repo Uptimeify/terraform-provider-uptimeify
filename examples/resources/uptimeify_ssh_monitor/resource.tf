@@ -15,3 +15,12 @@ resource "uptimeify_ssh_monitor" "port_only" {
   hostname    = "bastion.shop.example"
   check_mode  = "tcp"
 }
+
+# SSH must only be reachable through the VPN: alert when the port is open from outside.
+resource "uptimeify_ssh_monitor" "must_be_closed" {
+  customer_id    = 12
+  name           = "Bastion must be closed"
+  hostname       = "bastion.shop.example"
+  check_mode     = "tcp"
+  expected_state = "down"
+}

@@ -31,6 +31,7 @@ data "uptimeify_icmp_monitor" "this" {
 - `check_interval` (Number) Minutes between checks, 1 to 1440. Defaults to 30. The customer's package can require a larger minimum.
 - `created_at` (String)
 - `customer_id` (Number) Customer the monitor belongs to. Changing it moves the monitor to another customer of the same organization in place.
+- `expected_state` (String) `up` (default) alerts when the host does not answer. `down` inverts the monitor: an answer is an outage, no answer counts as OK. A DNS failure stays an outage.
 - `hostname` (String) Host name or IP address only: no scheme, no path, no spaces.
 - `management_type` (String) `managed` or `self_service`. Only organization writers choose it; customer tokens always get `self_service`. Defaults to `managed`.
 - `name` (String) Display name, 1 to 255 characters.

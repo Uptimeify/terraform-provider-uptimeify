@@ -48,6 +48,7 @@ resource "uptimeify_imap_pop_monitor" "this" {
 - `allowed_check_country_codes` (Set of String) Upper-case ISO 3166-1 alpha-2 codes of the allowed check locations. Unset = all locations.
 - `check_interval` (Number) Minutes between checks, 1 to 1440. Defaults to 30. The customer's package can require a larger minimum.
 - `check_mode` (String) `protocol` (full login check, credentials required) or `tcp` (port reachability only; the API then stores no protocol settings and no credentials). Defaults to `protocol`.
+- `expected_state` (String) `up` (default) alerts when the check fails. `down` inverts the monitor and needs check_mode `tcp`: an open port is an outage; refused, timeout, reset and unreachable count as OK. A DNS failure stays an outage.
 - `management_type` (String) `managed` or `self_service`. Only organization writers choose it; customer tokens always get `self_service`. Defaults to `managed`.
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Login password. Required in check_mode `protocol`. Write-only (Terraform 1.11+ / OpenTofu 1.11+), never stored in state or returned by the API; sent on create and whenever the matching `*_wo_version` changes.
 - `password_wo_version` (Number) Change this number to send `password_wo` again.
