@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.11.0
 
 - `uptimeify_smtp_monitor`, `uptimeify_ssh_monitor`, `uptimeify_ftp_monitor`, `uptimeify_imap_pop_monitor` and
   `uptimeify_icmp_monitor` (resources and data sources): new attribute `expected_state`. `down` alerts when the
