@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -149,8 +150,39 @@ func woVersion(what string) schema.Int64Attribute {
 // ---- protocol port + check mode (smtp, ssh, ftp, imap-pop) --------------------------------------
 
 type protocolPort struct {
-	Port      types.Int64  `tfsdk:"port"`
-	CheckMode types.String `tfsdk:"check_mode"`
+	Port          types.Int64  `tfsdk:"port"`
+	CheckMode     types.String `tfsdk:"check_mode"`
+	ExpectedState types.String `tfsdk:"expected_state"`
+}
+
+func expectedStateAttr(desc string, extra ...validator.String) schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional: true, Computed: true, Default: stringdefault.StaticString("up"),
+		Description: desc,
+		Validators:  append([]validator.String{stringvalidator.OneOf("up", "down")}, extra...),
+	}
+}
+
+// downNeedsTCP reports at plan time what the API answers with 400 `expectedStateNotSupported`.
+type downNeedsTCP struct{}
+
+func (downNeedsTCP) Description(context.Context) string {
+	return "`down` requires check_mode `tcp`"
+}
+
+func (v downNeedsTCP) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (downNeedsTCP) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.ValueString() != "down" {
+		return
+	}
+	var mode types.String
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("check_mode"), &mode)...)
+	if resp.Diagnostics.HasError() || mode.IsUnknown() || mode.ValueString() == "tcp" {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(req.Path, "expected_state down needs check_mode tcp",
+		"With `expected_state = \"down\"` only the port is checked. Set `check_mode = \"tcp\"`.")
 }
 
 func protocolPortAttrs(defaultPort string) map[string]schema.Attribute {
@@ -167,14 +199,17 @@ func protocolPortAttrs(defaultPort string) map[string]schema.Attribute {
 			Description: "`protocol` (full login check, credentials required) or `tcp` (port reachability only; the API then stores no protocol settings and no credentials). Defaults to `protocol`.",
 			Validators:  []validator.String{stringvalidator.OneOf("protocol", "tcp")},
 		},
+		"expected_state": expectedStateAttr("`up` (default) alerts when the check fails. `down` inverts the monitor and needs check_mode `tcp`: "+
+			"an open port is an outage; refused, timeout, reset and unreachable count as OK. A DNS failure stays an outage.", downNeedsTCP{}),
 	}
 }
 
-// putPort adds port and checkMode. protocol = the config is used at all; full = the request must
+// putPort adds port, checkMode and expectedState. protocol = the config is used at all; full = the request must
 // carry the whole config and every secret: on create, and when leaving tcp mode (which wiped them).
 func (p *protocolPort) putPort(b *bodyBuilder, prior *protocolPort) (protocol, full bool) {
 	b.put("port", p.Port, prior.Port, p.Port.ValueInt64Pointer())
 	b.put("checkMode", p.CheckMode, prior.CheckMode, p.CheckMode.ValueString())
+	b.put("expectedState", p.ExpectedState, prior.ExpectedState, p.ExpectedState.ValueString())
 	return p.CheckMode.ValueString() != "tcp", b.create || prior.CheckMode.ValueString() == "tcp"
 }
 
@@ -182,6 +217,7 @@ func (p *protocolPort) putPort(b *bodyBuilder, prior *protocolPort) (protocol, f
 func (p *protocolPort) readPort(row *client.MonitorRow) (tcpMode bool) {
 	p.Port = types.Int64PointerValue(row.Port)
 	p.CheckMode = types.StringValue(row.CheckMode)
+	p.ExpectedState = types.StringValue(cmp.Or(row.ExpectedState, "up"))
 	return row.CheckMode == "tcp"
 }
 
@@ -320,12 +356,8 @@ var tcpMonitorSpec = monitorSpec{
 			Description: "Text the server's greeting must contain, at most 255 characters.",
 			Validators:  []validator.String{stringvalidator.LengthBetween(1, 255)},
 		},
-		"expected_state": schema.StringAttribute{
-			Optional: true, Computed: true, Default: stringdefault.StaticString("up"),
-			Description: "`up` (default) alerts when the port is not reachable. `down` inverts the monitor: an open " +
-				"connection is an outage; refused, timeout, reset and unreachable count as OK. A DNS failure stays an outage.",
-			Validators: []validator.String{stringvalidator.OneOf("up", "down")},
-		},
+		"expected_state": expectedStateAttr("`up` (default) alerts when the port is not reachable. `down` inverts the monitor: an open " +
+			"connection is an outage; refused, timeout, reset and unreachable count as OK. A DNS failure stays an outage."),
 	},
 }
 
@@ -350,8 +382,9 @@ func (m *tcpMonitorModel) read(_ context.Context, row *client.MonitorRow) diag.D
 
 type icmpMonitorModel struct {
 	monitorBase
-	PacketSize types.Int64 `tfsdk:"packet_size"`
-	Count      types.Int64 `tfsdk:"ping_count"`
+	PacketSize    types.Int64  `tfsdk:"packet_size"`
+	Count         types.Int64  `tfsdk:"ping_count"`
+	ExpectedState types.String `tfsdk:"expected_state"`
 }
 
 var icmpMonitorSpec = monitorSpec{
@@ -370,10 +403,13 @@ var icmpMonitorSpec = monitorSpec{
 			Description: "Echo requests per check, 1 to 10. Unset = worker default.",
 			Validators:  []validator.Int64{int64validator.Between(1, 10)},
 		},
+		"expected_state": expectedStateAttr("`up` (default) alerts when the host does not answer. `down` inverts the monitor: " +
+			"an answer is an outage, no answer counts as OK. A DNS failure stays an outage."),
 	},
 }
 
 func (m *icmpMonitorModel) put(_ context.Context, b *bodyBuilder, _, prior *icmpMonitorModel) diag.Diagnostics {
+	b.put("expectedState", m.ExpectedState, prior.ExpectedState, m.ExpectedState.ValueString())
 	if !b.changed(m.PacketSize, prior.PacketSize) && !b.changed(m.Count, prior.Count) {
 		return nil
 	}
@@ -392,6 +428,7 @@ func (m *icmpMonitorModel) put(_ context.Context, b *bodyBuilder, _, prior *icmp
 func (m *icmpMonitorModel) read(_ context.Context, row *client.MonitorRow) diag.Diagnostics {
 	m.PacketSize = cfgInt(row.Config["packetSize"])
 	m.Count = cfgInt(row.Config["count"])
+	m.ExpectedState = types.StringValue(cmp.Or(row.ExpectedState, "up"))
 	return nil
 }
 

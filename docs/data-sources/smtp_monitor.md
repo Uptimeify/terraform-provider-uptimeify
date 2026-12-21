@@ -33,6 +33,7 @@ data "uptimeify_smtp_monitor" "this" {
 - `check_mode` (String) `protocol` (full login check, credentials required) or `tcp` (port reachability only; the API then stores no protocol settings and no credentials). Defaults to `protocol`.
 - `created_at` (String)
 - `customer_id` (Number) Customer the monitor belongs to. Changing it moves the monitor to another customer of the same organization in place.
+- `expected_state` (String) `up` (default) alerts when the check fails. `down` inverts the monitor and needs check_mode `tcp`: an open port is an outage; refused, timeout, reset and unreachable count as OK. A DNS failure stays an outage.
 - `hostname` (String) Host name or IP address only: no scheme, no path, no spaces.
 - `ignore_tls` (Boolean) Do not upgrade with STARTTLS. Defaults to false.
 - `management_type` (String) `managed` or `self_service`. Only organization writers choose it; customer tokens always get `self_service`. Defaults to `managed`.
