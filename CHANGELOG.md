@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `uptimeify_sso_oidc`: the documentation of `default_role` says that API tokens cannot set `admin`
+  (403 `nonUserSessionForbidden`). No change in behavior.
+
 ## 0.11.0
 
 - `uptimeify_smtp_monitor`, `uptimeify_ssh_monitor`, `uptimeify_ftp_monitor`, `uptimeify_imap_pop_monitor` and

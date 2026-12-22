@@ -52,7 +52,7 @@ resource "uptimeify_sso_oidc" "corp" {
 
 - `client_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only client secret; required for the first save. Sent with create and whenever `client_secret_wo_version` changes; never stored in state. Removing it keeps the stored secret.
 - `client_secret_wo_version` (Number) Change to resend `client_secret_wo`.
-- `default_role` (String) Role of users created by their first SSO login: `readonly`, `editor`, `responder` or `admin`. Defaults to `readonly`.
+- `default_role` (String) Role of users created by their first SSO login: `readonly`, `editor`, `responder` or `admin`. Defaults to `readonly`. API tokens cannot set `admin` (403 `nonUserSessionForbidden`): an admin sets it in the app first. An existing `admin` is kept as long as `domain` and `issuer` stay the same.
 - `enforce_sso` (Boolean) Only SSO (no password login) for users of `domain`. Needs a verified domain and one completed SSO login (`can_enforce`), else the apply fails with 409 `ssoEnforceNotAllowed`. Defaults to `false`.
 
 ### Read-Only
