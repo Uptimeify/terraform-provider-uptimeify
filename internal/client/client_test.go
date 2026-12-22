@@ -238,6 +238,19 @@ func TestPaidQuotaError(t *testing.T) {
 	}
 }
 
+func TestSecretForNewHostError(t *testing.T) {
+	for _, code := range []string{"monitorSecretRequiredForNewTarget", "smtpPasswordRequiredForNewHost"} {
+		c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"statusCode":400,"statusMessage":"send it again","data":{"code":"` + code + `"}}`))
+		})
+		_, err := c.UpdateSMTP(context.Background(), map[string]any{"host": "mail.example.com"})
+		if err == nil || !strings.Contains(err.Error(), "_wo_version") || !strings.Contains(err.Error(), "send it again") {
+			t.Errorf("%s: got %v", code, err)
+		}
+	}
+}
+
 func TestListCveProductsPagesAndFilters(t *testing.T) {
 	var pages []string
 	c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {

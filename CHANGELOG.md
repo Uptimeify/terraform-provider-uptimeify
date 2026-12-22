@@ -4,6 +4,10 @@
 
 - `uptimeify_sso_oidc`: the documentation of `default_role` says that API tokens cannot set `admin`
   (403 `nonUserSessionForbidden`). No change in behavior.
+- Documentation: a new host needs the stored secrets again, so change the matching `*_wo_version` in the same
+  apply. This applies to `hostname` (SMTP, SSH, FTP and IMAP/POP3 monitors), `url` and `connect_host`
+  (`uptimeify_website`), `host` (`uptimeify_smtp_settings`), `base_url` (`uptimeify_im_outbound_integration`) and
+  `issuer` (`uptimeify_sso_oidc`). The error of the API for monitors and SMTP settings now says so too.
 
 ## 0.11.0
 

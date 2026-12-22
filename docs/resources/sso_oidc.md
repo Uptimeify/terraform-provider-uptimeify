@@ -44,7 +44,7 @@ resource "uptimeify_sso_oidc" "corp" {
 
 - `client_id` (String)
 - `domain` (String) Lowercase email domain of the users who sign in with SSO, e.g. `example.com`. One organization per domain.
-- `issuer` (String) Issuer URL, `https://`, without trailing slash (the discovery document's `issuer` must match).
+- `issuer` (String) Issuer URL, `https://`, without trailing slash (the discovery document's `issuer` must match). The stored client secret is not reused for another issuer: set `client_secret_wo` and change `client_secret_wo_version` in the same apply, else 400 `ssoInvalidInput`.
 
 ### Optional
 

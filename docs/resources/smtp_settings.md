@@ -39,7 +39,7 @@ resource "uptimeify_smtp_settings" "this" {
 > **NOTE**: [Write-only arguments](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments) are supported in Terraform 1.11 and later.
 
 - `from_email` (String)
-- `host` (String)
+- `host` (String) The stored password is not reused for another host: change `password_wo_version` in the same apply, else 400 `smtpPasswordRequiredForNewHost`.
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only SMTP password, never stored in the state or returned. Sent on create and whenever `password_wo_version` changes.
 - `port` (Number)
 - `username` (String)

@@ -100,7 +100,9 @@ func (r *ssoOIDCResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{Computed: true, PlanModifiers: keepS, Description: "Always `sso`."},
 			"issuer": schema.StringAttribute{Required: true,
-				Description: "Issuer URL, `https://`, without trailing slash (the discovery document's `issuer` must match).",
+				Description: "Issuer URL, `https://`, without trailing slash (the discovery document's `issuer` must match). " +
+					"The stored client secret is not reused for another issuer: set `client_secret_wo` and change `client_secret_wo_version` " +
+					"in the same apply, else 400 `ssoInvalidInput`.",
 				Validators: []validator.String{stringvalidator.LengthBetween(9, 2048),
 					stringvalidator.RegexMatches(regexp.MustCompile(`^https://\S*[^/\s]$`), "must start with https:// and not end with /")}},
 			"client_id": schema.StringAttribute{Required: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 255)}},

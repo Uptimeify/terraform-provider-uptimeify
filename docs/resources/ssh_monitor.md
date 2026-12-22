@@ -64,7 +64,7 @@ resource "uptimeify_ssh_monitor" "must_be_closed" {
 - `password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Login password; `password_wo` or `private_key_wo` is required in check_mode `protocol`. Write-only (Terraform 1.11+ / OpenTofu 1.11+), never stored in state or returned by the API; sent on create and whenever the matching `*_wo_version` changes.
 - `port` (Number) TCP port. Unset = 22.
 - `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Private key (OpenSSH/PEM). Write-only (Terraform 1.11+ / OpenTofu 1.11+), never stored in state or returned by the API; sent on create and whenever the matching `*_wo_version` changes.
-- `secrets_wo_version` (Number) Change this number to send `password_wo`, `private_key_wo` and `passphrase_wo` again.
+- `secrets_wo_version` (Number) Change this number to send `password_wo`, `private_key_wo` and `passphrase_wo` again. In check_mode `protocol` a new `hostname` needs it in the same apply: stored credentials are not reused for another host (400 `monitorSecretRequiredForNewTarget`).
 - `status` (String) `active`, `maintenance` or `disabled`. Defaults to `active`.
 - `timeout_seconds` (Number) Timeout per check in seconds, 1 to 60. Defaults to 30.
 - `username` (String) Login user. Required in check_mode `protocol`.

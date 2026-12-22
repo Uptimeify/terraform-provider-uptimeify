@@ -314,8 +314,10 @@ func (r *websiteResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"name":        schema.StringAttribute{Required: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 255)}},
 			"url": schema.StringAttribute{
 				Optional: true, Computed: true, PlanModifiers: keepS,
-				Description: "URL with protocol; required except for heartbeat monitors. Heartbeat monitors get `heartbeat://<monitor id>` from the server (the ping token is `heartbeat_token`), leave it unset there. Must resolve to a public address at create and update.",
-				Validators:  []validator.String{stringvalidator.LengthBetween(1, 2048)},
+				Description: "URL with protocol; required except for heartbeat monitors. Heartbeat monitors get `heartbeat://<monitor id>` from the server (the ping token is `heartbeat_token`), leave it unset there. Must resolve to a public address at create and update. " +
+					"Stored secrets (auth, custom headers, request body) are not reused for another host: change the matching `*_wo_version` in the " +
+					"same apply, else 400 `monitorSecretRequiredForNewTarget`.",
+				Validators: []validator.String{stringvalidator.LengthBetween(1, 2048)},
 			},
 			"monitoring_type": schema.StringAttribute{
 				Optional: true, Computed: true, Default: stringdefault.StaticString("combined"),
@@ -372,8 +374,9 @@ func (r *websiteResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"request_body_wo_version": schema.Int64Attribute{Optional: true, Description: "Change to resend `request_body_wo`."},
 			"connect_host": schema.StringAttribute{
-				Optional:    true,
-				Description: "Connect target (`connectHost`): IP or host name to connect to instead of the URL's host; SNI and Host header stay the URL's. Lower case, without port (use `connect_port`), must be public.",
+				Optional: true,
+				Description: "Connect target (`connectHost`): IP or host name to connect to instead of the URL's host; SNI and Host header stay the URL's. Lower case, without port (use `connect_port`), must be public. " +
+					"A new target needs the stored secrets again, as with `url`.",
 				Validators: []validator.String{stringvalidator.RegexMatches(
 					regexp.MustCompile(`^([a-z0-9_*.-]*[a-z0-9_*-]|[0-9a-f.]*:[0-9a-f.]*:[0-9a-f:.]*)$`), "a lower-case host or IP without port")},
 			},
