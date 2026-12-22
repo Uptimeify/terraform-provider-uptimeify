@@ -39,7 +39,7 @@ data "uptimeify_website" "api" {
 - `check_size_enabled` (Boolean) Page size check against `min_page_size`/`max_page_size`; off without a limit. Unset: the package default. The package may switch it off; a full update switches it off on heartbeat monitors.
 - `check_ssl_enabled` (Boolean) Certificate validity and expiry check. Unset: the package default. The package may switch it off; a full update switches it off on heartbeat monitors.
 - `check_status_enabled` (Boolean) Status code check against `expected_status_codes`. Unset: the package default. The package may switch it off; a full update switches it off on heartbeat monitors.
-- `connect_host` (String) Connect target (`connectHost`): IP or host name to connect to instead of the URL's host; SNI and Host header stay the URL's. Lower case, without port (use `connect_port`), must be public.
+- `connect_host` (String) Connect target (`connectHost`): IP or host name to connect to instead of the URL's host; SNI and Host header stay the URL's. Lower case, without port (use `connect_port`), must be public. A new target needs the stored secrets again, as with `url`.
 - `connect_port` (Number) Port of the connect target; unset = the URL's port.
 - `connect_tls_insecure` (Boolean) Skip certificate verification at the connect target; needs `connect_host`. Defaults to `false`.
 - `cookie_handling` (String) `none` or `jar` (keep cookies across redirects). Defaults to `none`.
@@ -69,4 +69,4 @@ data "uptimeify_website" "api" {
 - `status` (String) `active`, `inactive` or `maintenance`. Defaults to `active`.
 - `timeout_seconds` (Number) Request timeout, 1 to 60. Defaults to `30`.
 - `updated_at` (String)
-- `url` (String) URL with protocol; required except for heartbeat monitors. Heartbeat monitors get `heartbeat://<monitor id>` from the server (the ping token is `heartbeat_token`), leave it unset there. Must resolve to a public address at create and update.
+- `url` (String) URL with protocol; required except for heartbeat monitors. Heartbeat monitors get `heartbeat://<monitor id>` from the server (the ping token is `heartbeat_token`), leave it unset there. Must resolve to a public address at create and update. Stored secrets (auth, custom headers, request body) are not reused for another host: change the matching `*_wo_version` in the same apply, else 400 `monitorSecretRequiredForNewTarget`.

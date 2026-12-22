@@ -67,8 +67,10 @@ func (r *smtpSettingsResource) Schema(_ context.Context, _ resource.SchemaReques
 			"back to platform sending (`disable`). The host must resolve to a public address. Organization admins only. " +
 			"Import with any id, e.g. `smtp`; the password is not imported.",
 		Attributes: map[string]schema.Attribute{
-			"id":       schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
-			"host":     schema.StringAttribute{Required: true, Validators: trimmed(1, 255)},
+			"id": schema.StringAttribute{Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}},
+			"host": schema.StringAttribute{Required: true, Validators: trimmed(1, 255),
+				Description: "The stored password is not reused for another host: change `password_wo_version` in the same apply, " +
+					"else 400 `smtpPasswordRequiredForNewHost`."},
 			"port":     schema.Int64Attribute{Required: true, Validators: []validator.Int64{int64validator.Between(1, 65535)}},
 			"username": schema.StringAttribute{Required: true, Validators: trimmed(1, 200)},
 			"password_wo": schema.StringAttribute{Required: true, WriteOnly: true, Sensitive: true, Validators: trimmed(1, 500),

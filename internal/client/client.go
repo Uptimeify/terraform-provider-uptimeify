@@ -107,6 +107,10 @@ func (e *APIError) Error() string {
 			"higher price, set allow_paid_quota_upgrade = true in the provider \"uptimeify\" block; otherwise " +
 			"remove or disable a monitor first."
 	}
+	if e.Code == "monitorSecretRequiredForNewTarget" || e.Code == "smtpPasswordRequiredForNewHost" {
+		msg += "\n\nStored secrets are not reused for another host. Keep the write-only secret (*_wo) in the " +
+			"configuration and change its *_wo_version in the same apply as the new host."
+	}
 	return msg
 }
 

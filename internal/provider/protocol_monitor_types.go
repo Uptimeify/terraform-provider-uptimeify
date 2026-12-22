@@ -144,7 +144,8 @@ func writeOnly(desc string) schema.StringAttribute {
 }
 
 func woVersion(what string) schema.Int64Attribute {
-	return schema.Int64Attribute{Optional: true, Description: "Change this number to send " + what + " again."}
+	return schema.Int64Attribute{Optional: true, Description: "Change this number to send " + what + " again. In check_mode `protocol` a new " +
+		"`hostname` needs it in the same apply: stored credentials are not reused for another host (400 `monitorSecretRequiredForNewTarget`)."}
 }
 
 // ---- protocol port + check mode (smtp, ssh, ftp, imap-pop) --------------------------------------

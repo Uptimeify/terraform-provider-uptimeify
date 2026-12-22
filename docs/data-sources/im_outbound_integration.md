@@ -40,7 +40,7 @@ output "jira_project" {
 - `autotask_priority` (String) `autotask`: priority picklist id of new tickets, required.
 - `autotask_ticket_status` (String) `autotask`: status picklist id of new tickets, required.
 - `autotask_username` (String) `autotask`: user name of the API-only user, required.
-- `base_url` (String) https only, required. `jira`, `zammad`: site URL; `zendesk`: `https://{subdomain}.zendesk.com`; `halopsa`: the Halo URL (also serves `/auth/token`); `topdesk`: `https://{name}.topdesk.net`; `autotask`: zone URL from zoneInformation, e.g. `https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. `https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`.
+- `base_url` (String) https only, required. `jira`, `zammad`: site URL; `zendesk`: `https://{subdomain}.zendesk.com`; `halopsa`: the Halo URL (also serves `/auth/token`); `topdesk`: `https://{name}.topdesk.net`; `autotask`: zone URL from zoneInformation, e.g. `https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. `https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`. Stored secrets are not reused for another URL: change `secrets_wo_version` in the same apply, else 400 `invalidRequestBody`.
 - `channel_id` (String) `slack_app`: Slack channel id (starts with `C` or `G`), not the channel name, required.
 - `closed_status` (String) `halopsa`/`autotask`/`connectwise`: numeric status id, `topdesk`: processing status name, set when the incident is resolved (`topdesk` also closes it). Unset = the status stays.
 - `created_at` (String)

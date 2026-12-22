@@ -416,7 +416,8 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				"`zendesk`: `https://{subdomain}.zendesk.com`; `halopsa`: the Halo URL (also serves `/auth/token`); `topdesk`: " +
 				"`https://{name}.topdesk.net`; `autotask`: zone URL from zoneInformation, e.g. " +
 				"`https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. " +
-				"`https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`."},
+				"`https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`. Stored secrets are not reused for another URL: change " +
+				"`secrets_wo_version` in the same apply, else 400 `invalidRequestBody`."},
 			"project_key":      schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
 			"has_webhook_url":  has("Whether a webhook URL is stored."),
 			"has_bearer_token": has("Whether a bearer token is stored."),
