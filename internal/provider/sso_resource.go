@@ -113,8 +113,10 @@ func (r *ssoOIDCResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Validators: []validator.String{stringvalidator.LengthBetween(3, 253),
 					stringvalidator.RegexMatches(statusPageHostnameRe, "must be a lowercase domain with at least one dot")}},
 			"default_role": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("readonly"),
-				Description: "Role of users created by their first SSO login: `readonly`, `editor`, `responder` or `admin`. Defaults to `readonly`.",
-				Validators:  []validator.String{stringvalidator.OneOf("readonly", "editor", "responder", "admin")}},
+				Description: "Role of users created by their first SSO login: `readonly`, `editor`, `responder` or `admin`. Defaults to `readonly`. " +
+					"API tokens cannot set `admin` (403 `nonUserSessionForbidden`): an admin sets it in the app first. An existing `admin` " +
+					"is kept as long as `domain` and `issuer` stay the same.",
+				Validators: []validator.String{stringvalidator.OneOf("readonly", "editor", "responder", "admin")}},
 			"enforce_sso": schema.BoolAttribute{Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 				Description: "Only SSO (no password login) for users of `domain`. Needs a verified domain and one completed SSO login " +
 					"(`can_enforce`), else the apply fails with 409 `ssoEnforceNotAllowed`. Defaults to `false`."},
