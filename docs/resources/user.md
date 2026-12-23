@@ -35,7 +35,7 @@ resource "uptimeify_user" "shop_owner" {
 
 ### Required
 
-- `email` (String) Login address. Changing it invites a new login (replacement).
+- `email` (String) Login address, upper and lower case do not matter. Changing it invites a new login (replacement).
 - `role` (String) `admin`, `editor`, `readonly` or `responder`.
 
 ### Optional
