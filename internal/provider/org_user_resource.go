@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -55,7 +56,10 @@ func emptyAsNull(s *string) types.String {
 
 func (m *orgUserModel) fromAPI(u *client.UserDetail) {
 	m.ID = types.StringValue(u.ID)
-	m.Email = types.StringValue(u.Email)
+	// The API stores addresses in lower case; the state keeps the configured spelling.
+	if !strings.EqualFold(m.Email.ValueString(), u.Email) {
+		m.Email = types.StringValue(u.Email)
+	}
 	m.FirstName = emptyAsNull(u.FirstName)
 	m.LastName = emptyAsNull(u.LastName)
 	m.Name = types.StringPointerValue(u.Name)
@@ -68,6 +72,10 @@ func (m *orgUserModel) fromAPI(u *client.UserDetail) {
 	m.CustomerIDs = types.SetValueMust(types.Int64Type, ids)
 	m.CreatedAt = types.StringValue(u.CreatedAt)
 	m.Language = types.StringPointerValue(u.Language)
+}
+
+func emailChanged(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+	resp.RequiresReplace = req.PlanValue.IsUnknown() || !strings.EqualFold(req.StateValue.ValueString(), req.PlanValue.ValueString())
 }
 
 func (m *orgUserModel) customerIDs(ctx context.Context) []int64 {
@@ -84,7 +92,8 @@ func (r *orgUserResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *orgUserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	keep := []planmodifier.String{stringplanmodifier.UseStateForUnknown()}
-	replace := []planmodifier.String{stringplanmodifier.RequiresReplace()}
+	const emailDescription = "Login address, upper and lower case do not matter. Changing it invites a new login (replacement)."
+	replace := []planmodifier.String{stringplanmodifier.RequiresReplaceIf(emailChanged, emailDescription, emailDescription)}
 	resp.Schema = schema.Schema{
 		Description: "A login of the organization. Creating it sends an invitation mail; the person sets their own " +
 			"password (Terraform never sets one). Destroying it deletes the login. Needs an organization admin token. " +
@@ -92,7 +101,7 @@ func (r *orgUserResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{Computed: true, PlanModifiers: keep, Description: "User id, as `user_id` in IM resources."},
 			"email": schema.StringAttribute{Required: true, PlanModifiers: replace,
-				Description: "Login address. Changing it invites a new login (replacement)."},
+				Description: emailDescription},
 			"first_name": schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 100)}},
 			"last_name":  schema.StringAttribute{Optional: true, Validators: []validator.String{stringvalidator.LengthBetween(1, 100)}},
 			"name":       schema.StringAttribute{Computed: true, Description: "Display name the server derives from first and last name."},
@@ -210,7 +219,13 @@ func (r *orgUserResource) Update(ctx context.Context, req resource.UpdateRequest
 	if !plan.CustomerIDs.Equal(state.CustomerIDs) && plan.Role.ValueString() == "readonly" {
 		patch["customerIds"] = append([]int64{}, plan.customerIDs(ctx)...)
 	}
-	u, err := r.client.UpdateUser(ctx, state.ID.ValueString(), patch)
+	var u *client.UserDetail
+	var err error
+	if len(patch) == 0 { // only the spelling of the email differs
+		u, err = r.client.GetUser(ctx, state.ID.ValueString())
+	} else {
+		u, err = r.client.UpdateUser(ctx, state.ID.ValueString(), patch)
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("Updating user failed", err.Error())
 		return

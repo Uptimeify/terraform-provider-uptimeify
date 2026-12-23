@@ -8,6 +8,10 @@
   apply. This applies to `hostname` (SMTP, SSH, FTP and IMAP/POP3 monitors), `url` and `connect_host`
   (`uptimeify_website`), `host` (`uptimeify_smtp_settings`), `base_url` (`uptimeify_im_outbound_integration`) and
   `issuer` (`uptimeify_sso_oidc`). The error of the API for monitors and SMTP settings now says so too.
+- `uptimeify_user`: upper and lower case in `email` no longer matter. The API stores addresses in lower case; a
+  configuration such as `Ops@Example.com` failed on create with "inconsistent result after apply" or planned to
+  replace the login. The state keeps the configured spelling, and changing only the spelling updates the state
+  without sending anything to the API.
 
 ## 0.11.0
 
