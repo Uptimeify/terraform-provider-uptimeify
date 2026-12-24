@@ -701,9 +701,7 @@
     "isActive",
     "name",
     "organizationId",
-    "sourceChannelId",
-    "type",
-    "websiteId"
+    "type"
   ],
   "POST /api/organization/reports": [
     "dayOfMonth",

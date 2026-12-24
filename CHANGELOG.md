@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `uptimeify_notification_channel` (data source): the API no longer has channels for a single website, so the
+  lookup by `name` does not skip them any more. Organization and customer channels are unchanged.
 - `uptimeify_sso_oidc`: the documentation of `default_role` says that API tokens cannot set `admin`
   (403 `nonUserSessionForbidden`). No change in behavior.
 - Documentation: a new host needs the stored secrets again, so change the matching `*_wo_version` in the same

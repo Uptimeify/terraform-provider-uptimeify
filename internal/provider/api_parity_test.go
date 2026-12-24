@@ -152,8 +152,6 @@ var parityIgnored = map[string]string{
 	"PATCH /api/status-pages/{id} audienceGroups":                "uptimeify_status_page_audience_groups owns them (they name components, which need the page first)",
 	"PATCH /api/organization/smtp disable":                       "destroy of uptimeify_smtp_settings sends it",
 	"PATCH /api/organization/smtp clearLastTest":                 "UI bookkeeping of the SMTP test mail",
-	"POST /api/notification-channels sourceChannelId":            "UI duplicate action, no lasting state",
-	"POST /api/notification-channels websiteId":                  "legacy per-website channel; channels attach via notification_targets/conditions",
 	// Protocol monitors: the nested config object (config or <type>Config) is flattened into the
 	// type's own attributes (protocol_monitor_types.go); its keys are not part of this check.
 	"* config":                           "nested config object, flattened into the type's attributes",

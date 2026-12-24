@@ -56,7 +56,6 @@ type NotificationChannel struct {
 	ID                  int64           `json:"id"`
 	OrganizationID      int64           `json:"organizationId"`
 	CustomerID          *int64          `json:"customerId"`
-	WebsiteID           *int64          `json:"websiteId"`
 	Type                string          `json:"type"`
 	Category            string          `json:"category"`
 	Name                string          `json:"name"`

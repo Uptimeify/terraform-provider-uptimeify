@@ -41,7 +41,7 @@ func (d *notificationChannelDataSource) Schema(ctx context.Context, _ datasource
 		Description: "With `name`: search this customer's channels too (default: organization channels only)."}
 	resp.Schema = dschema.Schema{
 		Description: "Look up one notification channel by `id` or by `name` (exactly one). Fails when no or several " +
-			"channels carry the name. Secrets are never returned (see `secrets_set`). Website overrides are not found by name.",
+			"channels carry the name. Secrets are never returned (see `secrets_set`).",
 		Attributes: attrs,
 	}
 }
@@ -82,7 +82,7 @@ func (d *notificationChannelDataSource) Read(ctx context.Context, req datasource
 		}
 		var matches []client.NotificationChannel
 		for _, ch := range all {
-			if ch.Name == cfg.Name.ValueString() && ch.WebsiteID == nil {
+			if ch.Name == cfg.Name.ValueString() {
 				matches = append(matches, ch)
 			}
 		}

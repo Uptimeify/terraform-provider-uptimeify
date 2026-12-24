@@ -3,12 +3,12 @@
 page_title: "uptimeify_notification_channel Resource - uptimeify"
 subcategory: ""
 description: |-
-  A notification channel of the organization, or of one customer with customer_id. Secrets live in secret_config_wo and never enter the state. An active channel to the same recipient cannot exist twice (409). Website overrides are not managed here. Import with the numeric id.
+  A notification channel of the organization, or of one customer with customer_id. Secrets live in secret_config_wo and never enter the state. An active channel to the same recipient cannot exist twice (409). Import with the numeric id.
 ---
 
 # uptimeify_notification_channel (Resource)
 
-A notification channel of the organization, or of one customer with `customer_id`. Secrets live in `secret_config_wo` and never enter the state. An active channel to the same recipient cannot exist twice (409). Website overrides are not managed here. Import with the numeric id.
+A notification channel of the organization, or of one customer with `customer_id`. Secrets live in `secret_config_wo` and never enter the state. An active channel to the same recipient cannot exist twice (409). Import with the numeric id.
 
 ## Example Usage
 

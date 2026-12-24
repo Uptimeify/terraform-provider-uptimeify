@@ -3,12 +3,12 @@
 page_title: "uptimeify_notification_channel Data Source - uptimeify"
 subcategory: ""
 description: |-
-  Look up one notification channel by id or by name (exactly one). Fails when no or several channels carry the name. Secrets are never returned (see secrets_set). Website overrides are not found by name.
+  Look up one notification channel by id or by name (exactly one). Fails when no or several channels carry the name. Secrets are never returned (see secrets_set).
 ---
 
 # uptimeify_notification_channel (Data Source)
 
-Look up one notification channel by `id` or by `name` (exactly one). Fails when no or several channels carry the name. Secrets are never returned (see `secrets_set`). Website overrides are not found by name.
+Look up one notification channel by `id` or by `name` (exactly one). Fails when no or several channels carry the name. Secrets are never returned (see `secrets_set`).
 
 ## Example Usage
 

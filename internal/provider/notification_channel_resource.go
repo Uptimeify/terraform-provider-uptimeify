@@ -140,7 +140,7 @@ func (r *notificationChannelResource) Schema(_ context.Context, _ resource.Schem
 	resp.Schema = schema.Schema{
 		Description: "A notification channel of the organization, or of one customer with `customer_id`. Secrets live in " +
 			"`secret_config_wo` and never enter the state. An active channel to the same recipient cannot exist twice " +
-			"(409). Website overrides are not managed here. Import with the numeric id.",
+			"(409). Import with the numeric id.",
 		Attributes: map[string]schema.Attribute{
 			"id":              schema.StringAttribute{Computed: true, PlanModifiers: keep, Description: "Numeric channel id."},
 			"organization_id": schema.Int64Attribute{Computed: true, PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()}},
