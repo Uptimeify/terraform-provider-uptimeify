@@ -1,6 +1,6 @@
 # Contributing
 
-Go, OpenTofu and Terraform run in Docker (`golang:1.25-alpine`); nothing needs to be installed on
+Go, OpenTofu and Terraform run in Docker (`golang:1.27-alpine`); nothing needs to be installed on
 the host.
 
 ```sh
@@ -12,7 +12,7 @@ make testacc   # acceptance tests against a real Uptimeify API, see below
 ## Acceptance tests
 
 `scripts/acceptance.sh` runs `TF_ACC=1 go test ./internal/provider -run ^TestAcc` in a container
-with a checksum-verified CLI: OpenTofu 1.11.14 by default, Terraform 1.17.0 with
+with a checksum-verified CLI: OpenTofu 1.13.12 by default, Terraform 1.17.3 with
 `ACC_CLI=terraform`. It needs `UPTIMEIFY_API_TOKEN` and `UPTIMEIFY_ENDPOINT`. Tests create real
 objects (named `tfacc-*`) and delete them again, so never point them at an organization you care
 about. The script header describes how to get a token for a local test instance.
@@ -28,7 +28,7 @@ document. Refresh it from a checkout of the app repo, then review and commit the
 ```sh
 docker run --rm -v $PWD:/src -v /path/to/website-monitoring:/app:ro -w /src \
   -e UPTIMEIFY_OPENAPI=/app/monitoring-app/server/assets/openapi/openapi.json \
-  golang:1.25-alpine go test ./internal/provider -run TestAPIParity
+  golang:1.27-alpine go test ./internal/provider -run TestAPIParity
 ```
 
 ## Commits

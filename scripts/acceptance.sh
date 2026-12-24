@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Acceptance tests (TF_ACC=1) against a real Uptimeify API, run with OpenTofu 1.11.14 (default) or
-# Terraform 1.17.0 (ACC_CLI=terraform) inside a Go container. No Go, tofu or terraform on the host.
+# Acceptance tests (TF_ACC=1) against a real Uptimeify API, run with OpenTofu 1.13.12 (default) or
+# Terraform 1.17.3 (ACC_CLI=terraform) inside a Go container. No Go, tofu or terraform on the host.
 #
 #   UPTIMEIFY_ENDPOINT=http://host.docker.internal:3001 UPTIMEIFY_API_TOKEN=wsm_... scripts/acceptance.sh
 #   ACC_CLI=terraform UPTIMEIFY_API_TOKEN=wsm_... scripts/acceptance.sh
@@ -33,23 +33,23 @@ UPTIMEIFY_ENDPOINT="${UPTIMEIFY_ENDPOINT:-http://host.docker.internal:3001}"
 # "--network container:<app>" und UPTIMEIFY_ENDPOINT=http://localhost:3000.
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-GO_IMAGE="${GO_IMAGE:-golang:1.25-alpine}"
+GO_IMAGE="${GO_IMAGE:-golang:1.27-alpine}"
 ACC_CLI="${ACC_CLI:-tofu}"
 case "$ACC_CLI" in
   tofu)
-    CLI_VERSION=1.11.14
+    CLI_VERSION=1.13.12
     CLI_BASE="https://github.com/opentofu/opentofu/releases/download/v${CLI_VERSION}/tofu_${CLI_VERSION}"
-    # From https://github.com/opentofu/opentofu/releases/download/v1.11.14/tofu_1.11.14_SHA256SUMS
-    CLI_SHA256_amd64=8279a6c6d4044899ae77190fc50c40c147615a76aca13ea605d68320c424c2a6
-    CLI_SHA256_arm64=3171726f7b1164af56fb67368742aa851162b8a9a60628ff73b8590e7f22dc73
+    # From https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_SHA256SUMS
+    CLI_SHA256_amd64=8b3aaaedb04ee0744419d9af85b19f86f7c2e9573c1624bb6cadd3d7ed4634db
+    CLI_SHA256_arm64=b7e63253f186194c3b6f3a394dc6b80ee3eda728d65014997cc38cec9d40f6cc
     CLI_BANNER="OpenTofu v$CLI_VERSION"
     PROVIDER_HOST=registry.opentofu.org ;;
   terraform)
-    CLI_VERSION=1.17.0
+    CLI_VERSION=1.17.3
     CLI_BASE="https://releases.hashicorp.com/terraform/${CLI_VERSION}/terraform_${CLI_VERSION}"
-    # From https://releases.hashicorp.com/terraform/1.17.0/terraform_1.17.0_SHA256SUMS
-    CLI_SHA256_amd64=c168cab7c637a8769fdb90089ddd19de701bc6ff8aca64dc2e2185fe46f59f67
-    CLI_SHA256_arm64=f32478134ffc6d710eec474bbd316652cdddc0f4e336973a3745e8d3a3309cdf
+    # From https://releases.hashicorp.com/terraform/1.17.3/terraform_1.17.3_SHA256SUMS
+    CLI_SHA256_amd64=c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+    CLI_SHA256_arm64=f776c79bfd8ab9c2ddef36a2a2c27b8b44f9cd0ab56f7e6ce1e39e5884a985db
     CLI_BANNER="Terraform v$CLI_VERSION"
     PROVIDER_HOST=registry.terraform.io ;;
   *) echo "ACC_CLI must be tofu or terraform" >&2; exit 2 ;;

@@ -1,5 +1,5 @@
 # Everything runs in Docker; no Go on the host.
-GO_IMAGE ?= golang:1.25-alpine
+GO_IMAGE ?= golang:1.27-alpine
 DOCKER_GO = docker run --rm -v $(CURDIR):/src -v tfp-gomod:/go/pkg/mod -v tfp-gocache:/root/.cache/go-build -w /src $(GO_IMAGE)
 
 .PHONY: build test testacc docs

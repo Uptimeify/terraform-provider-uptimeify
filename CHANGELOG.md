@@ -12,6 +12,9 @@
   configuration such as `Ops@Example.com` failed on create with "inconsistent result after apply" or planned to
   replace the login. The state keeps the configured spelling, and changing only the spelling updates the state
   without sending anything to the API.
+- Built with Go 1.27, which closes known vulnerabilities in the Go standard library and in dependencies. On macOS the
+  provider now needs version 13 or later. There is no build for 32-bit Windows on ARM (`windows_arm`) any more,
+  because Go dropped that port; `windows_arm64` stays.
 
 ## 0.11.0
 
