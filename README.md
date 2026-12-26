@@ -5,7 +5,7 @@ to the infrastructure they watch, go through the same pull request review, and r
 way for every customer. Drift shows up in the next `plan`, not in the next outage.
 
 Works with OpenTofu 1.11+ and Terraform 1.11+. Every resource is acceptance-tested against a real
-Uptimeify instance with OpenTofu 1.11.14 and Terraform 1.17.0.
+Uptimeify instance with OpenTofu 1.13.12 and Terraform 1.17.3.
 
 ## Quick start
 
