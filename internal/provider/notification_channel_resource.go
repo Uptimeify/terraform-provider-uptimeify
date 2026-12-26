@@ -161,7 +161,8 @@ func (r *notificationChannelResource) Schema(_ context.Context, _ resource.Schem
 				Description: "Write-only secret settings as a JSON object, stored encrypted. Sent with create and whenever " +
 					"`secret_config_wo_version` changes; keys left out keep their stored value. A secret cannot be removed " +
 					"(the API keeps the old value), replace the channel instead. Secret keys per type: " + secretKeyTable() + "."},
-			"secret_config_wo_version": schema.Int64Attribute{Optional: true, Description: "Change to resend `secret_config_wo`."},
+			"secret_config_wo_version": schema.Int64Attribute{Optional: true, Description: "Change to resend `secret_config_wo`. A new server address in `config` " +
+				"needs it in the same apply: stored credentials and header values are not reused for another address (400 `channelSecretRequiredForNewTarget`)."},
 			"secrets_set": schema.MapAttribute{Computed: true, ElementType: types.BoolType,
 				Description: "Which secrets are stored, e.g. `{ Secret = true }` (the API's `has<Secret>` flags)."},
 			"delay_seconds": schema.Int64Attribute{Optional: true, Computed: true, Default: int64default.StaticInt64(0),

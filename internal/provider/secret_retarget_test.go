@@ -18,6 +18,7 @@ func TestAccSecretsNeedResendForNewTarget(t *testing.T) {
 	accPreCheck(t)
 	customer := accCustomerName(t)
 	const monitorErr = `(?s)monitorSecretRequiredForNewTarget.*_wo_version`
+	const channelErr = `(?s)channelSecretRequiredForNewTarget.*_wo_version`
 
 	for _, tc := range []struct {
 		name, addr, attr, from, to, wantErr string
@@ -63,6 +64,26 @@ resource "uptimeify_im_outbound_integration" "z" {
   secrets_wo_version = %d
 }
 `, accName("rt-zammad"), target, v)
+		}},
+		{"notification_channel", "uptimeify_notification_channel.c", "config", `{"webhookUrl":"https://1.1.1.1/tfacc"}`, `{"webhookUrl":"https://8.8.8.8/tfacc"}`, channelErr, func(target string, v int) string {
+			return accProviderBlock + fmt.Sprintf(`
+resource "uptimeify_notification_channel" "c" {
+  type                     = "webhook"
+  name                     = %q
+  config                   = %q
+  secret_config_wo         = jsonencode({ webhookHeaders = { Authorization = "Bearer tfacc" } })
+  secret_config_wo_version = %d
+}
+`, accName("rt-hook"), target, v)
+		}},
+		{"escalation_config", "uptimeify_escalation_config.e", "webhook_url", "https://1.1.1.1/tfacc", "https://8.8.8.8/tfacc", channelErr, func(target string, v int) string {
+			return accProviderBlock + fmt.Sprintf(`
+resource "uptimeify_escalation_config" "e" {
+  webhook_url                = %q
+  webhook_headers_wo         = { X-Tfacc = "v" }
+  webhook_headers_wo_version = %d
+}
+`, target, v)
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
