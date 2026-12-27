@@ -47,7 +47,7 @@ resource "uptimeify_escalation_config" "this" {
 - `webhook_retry_attempts` (Number) 0 to 10. Unset = keep (default 3).
 - `webhook_retry_delay` (Number) Seconds, 0 to 60. Unset = keep (default 60).
 - `webhook_timeout` (Number) Seconds, 1 to 30. Unset = keep (default 30).
-- `webhook_url` (String) Target URL (http/https, must resolve to a public address). Give it normalized (as `new URL()` prints it, e.g. with the trailing `/` of a bare host). Unset clears it and switches the organization webhook channel off.
+- `webhook_url` (String) Target URL (http/https, must resolve to a public address). Give it normalized (as `new URL()` prints it, e.g. with the trailing `/` of a bare host). Unset clears it and switches the organization webhook channel off. Stored header values are not sent to a new URL (another path or port counts too): change `webhook_headers_wo_version` in the same apply, else 400 `channelSecretRequiredForNewTarget`.
 
 ### Read-Only
 

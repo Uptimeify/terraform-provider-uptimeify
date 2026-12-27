@@ -6,8 +6,10 @@
   (403 `nonUserSessionForbidden`). No change in behavior.
 - Documentation: a new host needs the stored secrets again, so change the matching `*_wo_version` in the same
   apply. This applies to `hostname` (SMTP, SSH, FTP and IMAP/POP3 monitors), `url` and `connect_host`
-  (`uptimeify_website`), `host` (`uptimeify_smtp_settings`), `base_url` (`uptimeify_im_outbound_integration`) and
-  `issuer` (`uptimeify_sso_oidc`). The error of the API for monitors and SMTP settings now says so too.
+  (`uptimeify_website`), `host` (`uptimeify_smtp_settings`), `base_url` (`uptimeify_im_outbound_integration`),
+  `issuer` (`uptimeify_sso_oidc`), `webhook_url` (`uptimeify_escalation_config`) and the server address in `config`
+  (`uptimeify_notification_channel`). The error of the API for monitors, SMTP settings, channels and the escalation
+  webhook now says so too.
 - `uptimeify_user`: upper and lower case in `email` no longer matter. The API stores addresses in lower case; a
   configuration such as `Ops@Example.com` failed on create with "inconsistent result after apply" or planned to
   replace the login. The state keeps the configured spelling, and changing only the spelling updates the state

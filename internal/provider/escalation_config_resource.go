@@ -79,7 +79,8 @@ func (r *escalationConfigResource) Schema(_ context.Context, _ resource.SchemaRe
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown(), int64planmodifier.RequiresReplace()},
 				Description:   "Unset = the token's organization.", Validators: []validator.Int64{int64validator.AtLeast(1)}},
 			"webhook_url": schema.StringAttribute{Optional: true,
-				Description: "Target URL (http/https, must resolve to a public address). Give it normalized (as `new URL()` prints it, e.g. with the trailing `/` of a bare host). Unset clears it and switches the organization webhook channel off."},
+				Description: "Target URL (http/https, must resolve to a public address). Give it normalized (as `new URL()` prints it, e.g. with the trailing `/` of a bare host). Unset clears it and switches the organization webhook channel off. " +
+					"Stored header values are not sent to a new URL (another path or port counts too): change `webhook_headers_wo_version` in the same apply, else 400 `channelSecretRequiredForNewTarget`."},
 			"webhook_method": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
 				Description: "`POST`, `PUT` or `PATCH`. Unset = keep (default `POST`).", Validators: []validator.String{stringvalidator.OneOf("POST", "PUT", "PATCH")}},
 			"webhook_body_template": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
