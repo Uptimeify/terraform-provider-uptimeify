@@ -141,8 +141,9 @@ func (r *orgSettingsResource) Schema(_ context.Context, _ resource.SchemaRequest
 			"sms_overage_safety_cap_cents_monthly": schema.Int64Attribute{Optional: true, Computed: true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 				Validators:    []validator.Int64{int64validator.AtLeast(0)},
-				Description: "Monthly SMS overage cap in cents. Only global admins may change it (`forbidden` for organization " +
-					"tokens); an unchanged value is never sent. Clearing it (null) is not possible here. Unset = keep."},
+				Description: "Monthly SMS overage cap in cents, 0 = no SMS beyond the included quota. Organization tokens cannot raise it " +
+					"above the maximum set by Uptimeify, or above the current value if there is no maximum " +
+					"(`smsCapRaiseForbidden`); an unchanged value is never sent. Clearing it (null) is not possible here. Unset = keep."},
 			"default_notification_channels": schema.SingleNestedAttribute{Optional: true, Computed: true, PlanModifiers: obj,
 				Description: "Channels switched on for new customers. Unset = keep.",
 				Attributes: map[string]schema.Attribute{

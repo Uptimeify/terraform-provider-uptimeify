@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `uptimeify_organization_settings`: the documentation of `sms_overage_safety_cap_cents_monthly` now says that 0 allows
+  no SMS beyond the included quota and how far organization tokens can raise the value. No change in behavior.
 - `uptimeify_sso_oidc`: the documentation of `default_role` says that API tokens cannot set `admin`
   (403 `nonUserSessionForbidden`). No change in behavior.
 - Documentation: a new host needs the stored secrets again, so change the matching `*_wo_version` in the same
