@@ -10,6 +10,8 @@
   `issuer` (`uptimeify_sso_oidc`), `webhook_url` (`uptimeify_escalation_config`) and the server address in `config`
   (`uptimeify_notification_channel`). The error of the API for monitors, SMTP settings, channels and the escalation
   webhook now says so too.
+- `uptimeify_website`: the documentation no longer says that a full update resets omitted fields and stores
+  `ssl_error_days = 0` differently. The API changed both on 28.12.2026. No change in behavior.
 - `uptimeify_user`: upper and lower case in `email` no longer matter. The API stores addresses in lower case; a
   configuration such as `Ops@Example.com` failed on create with "inconsistent result after apply" or planned to
   replace the login. The state keeps the configured spelling, and changing only the spelling updates the state

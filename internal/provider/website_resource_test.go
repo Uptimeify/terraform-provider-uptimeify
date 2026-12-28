@@ -37,7 +37,7 @@ func TestWebsiteSchemasValid(t *testing.T) {
 }
 
 // Unit: the PATCH mode choice. Partial-mode fields go out alone; anything else switches to the
-// full mode with every attribute, because that mode resets what it is not sent.
+// full mode with every attribute, where only null clears a stored value.
 func TestDropDeadChecks(t *testing.T) {
 	plan := websiteModel{
 		CheckKeywordEnabled: types.BoolValue(true), SearchTerm: types.StringNull(),
@@ -86,7 +86,7 @@ func TestWebsiteUpdateBody(t *testing.T) {
 		t.Fatalf("full: full=%v body=%v", full, body)
 	}
 	if v, ok := body["searchTerm"]; !ok || v != nil {
-		t.Fatalf("full mode must send null to keep a cleared search term cleared: %v", body)
+		t.Fatalf("full mode must send null to clear the search term: %v", body)
 	}
 
 	if _, full = websiteUpdateBody(&base, &base, true); !full {
@@ -102,8 +102,10 @@ func TestWebsiteUpdateBody(t *testing.T) {
 
 	// After a full update: re-apply only the partial-mode values the server coerced.
 	got := base
-	got.SSLErrorDays = types.Int64Value(3)
-	if fix := partialBody(&base, &got); len(fix) != 1 || fix["sslErrorDays"] != int64(0) {
+	got.MinPageSize = types.Int64Null()
+	plan = base
+	plan.MinPageSize = types.Int64Value(0)
+	if fix := partialBody(&plan, &got); len(fix) != 1 || fix["minPageSize"] != int64(0) {
 		t.Fatalf("fixup: %v", fix)
 	}
 }

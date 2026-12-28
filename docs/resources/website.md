@@ -4,7 +4,7 @@ page_title: "uptimeify_website Resource - uptimeify"
 subcategory: ""
 description: |-
   A website monitor: HTTP(S) check (combined, http_status, ssl_check) or heartbeat (heartbeat, the monitored system pings Uptimeify). Import with the numeric id or the public id.
-  Updates use the partial mode of PATCH /api/websites/{id} whenever every changed field is one that mode accepts (name, url, status, interval, timeout, checks, keyword, expected response, connect target, SSL/domain days, page sizes, grace period). Changes to the customer, countries, HTTP method, redirects, cookies, auth or the write-only secrets need the full mode, which resets omitted fields to defaults, so the provider then sends every attribute and re-applies any value the full mode coerced (ssl_error_days = 0, min_page_size = 0) with a partial PATCH.
+  Updates use the partial mode of PATCH /api/websites/{id} whenever every changed field is one that mode accepts (name, url, status, interval, timeout, checks, keyword, expected response, connect target, SSL/domain days, page sizes, grace period). Changes to the customer, countries, HTTP method, redirects, cookies, auth or the write-only secrets need the full mode, so the provider then sends every attribute and re-applies any value the full mode stored differently (min_page_size = 0, max_page_size = 0) with a partial PATCH.
   Secrets (custom headers, request body, authorization header, basic auth password) are write-only: the API never returns them. Bump the matching *_wo_version to send changed values.
 ---
 
@@ -12,7 +12,7 @@ description: |-
 
 A website monitor: HTTP(S) check (`combined`, `http_status`, `ssl_check`) or heartbeat (`heartbeat`, the monitored system pings Uptimeify). Import with the numeric id or the public id.
 
-Updates use the partial mode of `PATCH /api/websites/{id}` whenever every changed field is one that mode accepts (name, url, status, interval, timeout, checks, keyword, expected response, connect target, SSL/domain days, page sizes, grace period). Changes to the customer, countries, HTTP method, redirects, cookies, auth or the write-only secrets need the full mode, which resets omitted fields to defaults, so the provider then sends every attribute and re-applies any value the full mode coerced (`ssl_error_days = 0`, `min_page_size = 0`) with a partial PATCH.
+Updates use the partial mode of `PATCH /api/websites/{id}` whenever every changed field is one that mode accepts (name, url, status, interval, timeout, checks, keyword, expected response, connect target, SSL/domain days, page sizes, grace period). Changes to the customer, countries, HTTP method, redirects, cookies, auth or the write-only secrets need the full mode, so the provider then sends every attribute and re-applies any value the full mode stored differently (`min_page_size = 0`, `max_page_size = 0`) with a partial PATCH.
 
 Secrets (custom headers, request body, authorization header, basic auth password) are write-only: the API never returns them. Bump the matching `*_wo_version` to send changed values.
 
