@@ -73,6 +73,7 @@ type ImOutboundConfig struct {
 	Email          *string `json:"email"`
 	BaseURL        *string `json:"baseUrl"`
 	ProjectKey     *string `json:"projectKey"`
+	Region         *string `json:"region"`
 
 	HasSigningSecret           bool    `json:"hasSigningSecret"`
 	HasInboundToken            bool    `json:"hasInboundToken"`

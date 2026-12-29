@@ -77,6 +77,7 @@ output "jira_project" {
 - `organization_id` (Number)
 - `project_key` (String) `jira`: project key, required.
 - `read_only` (Boolean) `slack_app`: card without action buttons, for stakeholder channels. Default `false`.
+- `region` (String) `pagerduty_v2`/`opsgenie`: region of the account the key belongs to, `us` or `eu`. Never set = `us` for `pagerduty_v2`, `eu` for `opsgenie`. Removing it from the configuration keeps the stored region. Changing it on a `pagerduty_v2` integration needs the routing key again: change `secrets_wo_version` in the same apply.
 - `team_id` (Number) Owning team; unset = organization-wide (needs an org admin).
 - `thread_comment_sync` (Boolean) `slack_app`: replies of linked users in the thread of an incident card are stored as timeline comments (needs the Events subscription of the Slack app). Default `false`.
 - `topdesk_caller_email` (String) `topdesk`: email of a registered caller, optional; unset = the unregistered caller name Uptimeify.

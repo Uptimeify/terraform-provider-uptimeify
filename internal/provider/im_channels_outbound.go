@@ -51,6 +51,7 @@ type imOutboundModel struct {
 	Email          types.String `tfsdk:"email"`
 	BaseURL        types.String `tfsdk:"base_url"`
 	ProjectKey     types.String `tfsdk:"project_key"`
+	Region         types.String `tfsdk:"region"`
 	HasWebhookURL  types.Bool   `tfsdk:"has_webhook_url"`
 	HasBearerToken types.Bool   `tfsdk:"has_bearer_token"`
 	HasHeaders     types.Bool   `tfsdk:"has_headers"`
@@ -139,6 +140,7 @@ var outboundFieldTypes = map[string][]string{
 	"email":                         {"jira", "zendesk"},
 	"base_url":                      {"jira", "zammad", "zendesk", "halopsa", "topdesk", "autotask", "connectwise"},
 	"project_key":                   {"jira"},
+	"region":                        {"pagerduty_v2", "opsgenie"},
 	"routing_key_wo":                {"pagerduty_v2"},
 	"api_key_wo":                    {"opsgenie", "linear"},
 	"linear_team_id":                {"linear"},
@@ -236,6 +238,7 @@ func (m *imOutboundResourceModel) configFields() map[string]attr.Value {
 func (m *imOutboundModel) plainFields() map[string]attr.Value {
 	f := map[string]attr.Value{
 		"email": m.Email, "base_url": m.BaseURL, "project_key": m.ProjectKey, "linear_team_id": m.LinearTeamID,
+		"region":          m.Region,
 		"minimal_payload": m.MinimalPayload, "action_links": m.ActionLinks, "workspace_id": m.WorkspaceID,
 		"channel_id": m.ChannelID, "read_only": m.ReadOnly, "thread_comment_sync": m.ThreadCommentSync,
 		"incident_channel_min_severity": m.IncidentChannelMinSeverity, "incident_channel_private": m.IncidentChannelPrivate,
@@ -249,6 +252,7 @@ func (m *imOutboundModel) plainFields() map[string]attr.Value {
 // plainAPIKeys maps plainFields names to the API config keys.
 var plainAPIKeys = map[string]string{
 	"email": "email", "base_url": "baseUrl", "project_key": "projectKey", "linear_team_id": "linearTeamId",
+	"region":          "region",
 	"minimal_payload": "minimalPayload", "action_links": "actionLinks", "workspace_id": "workspaceId",
 	"channel_id": "channelId", "read_only": "readOnly", "thread_comment_sync": "threadCommentSync",
 	"incident_channel_min_severity": "incidentChannelMinSeverity", "incident_channel_private": "incidentChannelPrivate",
@@ -270,6 +274,7 @@ func (m *imOutboundModel) fromAPI(o *client.ImOutbound) {
 	m.Email = types.StringPointerValue(o.Config.Email)
 	m.BaseURL = types.StringPointerValue(o.Config.BaseURL)
 	m.ProjectKey = types.StringPointerValue(o.Config.ProjectKey)
+	m.Region = types.StringPointerValue(o.Config.Region)
 	m.HasWebhookURL = types.BoolValue(o.Config.HasWebhookURL)
 	m.HasBearerToken = types.BoolValue(o.Config.HasBearerToken)
 	m.HasHeaders = types.BoolValue(o.Config.HasHeaders)
@@ -418,7 +423,12 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				"`https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. " +
 				"`https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`. Stored secrets are not reused for another URL: change " +
 				"`secrets_wo_version` in the same apply, else 400 `invalidRequestBody`."},
-			"project_key":      schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
+			"project_key": schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
+			"region": schema.StringAttribute{Optional: true, Computed: true,
+				Description: "`pagerduty_v2`/`opsgenie`: region of the account the key belongs to, `us` or `eu`. Never set = `us` " +
+					"for `pagerduty_v2`, `eu` for `opsgenie`. Removing it from the configuration keeps the stored region. " +
+					"Changing it on a `pagerduty_v2` integration needs the routing key again: change `secrets_wo_version` in the same apply.",
+				Validators: []validator.String{stringvalidator.OneOf("us", "eu")}},
 			"has_webhook_url":  has("Whether a webhook URL is stored."),
 			"has_bearer_token": has("Whether a bearer token is stored."),
 			"has_headers":      has("Whether custom headers are stored."),
