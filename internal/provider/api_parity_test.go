@@ -145,6 +145,7 @@ var parityIgnored = map[string]string{
 	"PATCH /api/organization quotaIpsLimit":                      "global admins only",
 	"PATCH /api/organization smsOverageSafetyCapMaxCentsMonthly": "global admins only",
 	"PATCH /api/organization quotaAutoUpgradeEnabled":            "API tokens are refused (nonUserSessionForbidden)",
+	"PATCH /api/organization smsOverageEnabled":                  "API tokens are refused (nonUserSessionForbidden); uptimeify_im_org_settings owns it",
 	"POST /api/im/routing escalationPolicyId":                    "deprecated, accepted and ignored by the API",
 	"PATCH /api/im/routing/{id} escalationPolicyId":              "deprecated, accepted and ignored by the API",
 	"POST /api/status-pages customDomainHostname":                "uptimeify_status_page_domain owns the custom domain",

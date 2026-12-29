@@ -256,6 +256,7 @@
     "requireMfaCustomers",
     "requireMfaEditors",
     "requireMfaReadonly",
+    "smsOverageEnabled",
     "smsOverageSafetyCapCentsMonthly",
     "smsOverageSafetyCapMaxCentsMonthly",
     "street",
