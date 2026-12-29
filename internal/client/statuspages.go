@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 )
 
@@ -16,6 +17,7 @@ var (
 	StatusPageVisibilities = []string{"public", "customer_members_only", "password_protected", "sso_members_only"}
 	ManagementTypes        = []string{"managed", "self_service"}
 	MonitorKinds           = []string{"http", "dns", "icmp", "smtp", "ssh", "tcp", "ftp", "imap_pop"}
+	ComponentMonitorKinds  = append(slices.Clone(MonitorKinds), "domain", "dnsbl", "cve")
 	StatusPageTargetStates = []string{"warning", "degraded"}
 	// ComponentSourceKinds and ComponentManualStatuses mirror createStatusPageComponentSchema.
 	ComponentSourceKinds    = []string{"monitor", "manual", "dependency"}

@@ -10,6 +10,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -35,6 +38,92 @@ func TestStatusPageComponentReadByList(t *testing.T) {
 	if _, err := c.GetStatusPageComponent(context.Background(), 4, 10); !client.IsNotFound(err) {
 		t.Fatalf("want 404 for a missing component, got %v", err)
 	}
+}
+
+// Unit: domain, dnsbl and cve are components only; the page's hidden_monitors does not take them.
+func TestStatusPageMonitorKinds(t *testing.T) {
+	ctx := context.Background()
+	var component, page resource.SchemaResponse
+	NewStatusPageComponentResource().Schema(ctx, resource.SchemaRequest{}, &component)
+	NewStatusPageResource().Schema(ctx, resource.SchemaRequest{}, &page)
+	accepts := func(a schema.Attribute, kind string) bool {
+		resp := validator.StringResponse{}
+		for _, v := range a.(schema.StringAttribute).Validators {
+			v.ValidateString(ctx, validator.StringRequest{ConfigValue: types.StringValue(kind)}, &resp)
+		}
+		return !resp.Diagnostics.HasError()
+	}
+	hidden := page.Schema.Attributes["hidden_monitors"].(schema.SetNestedAttribute).NestedObject.Attributes["type"]
+	for kind, onPage := range map[string]bool{"http": true, "imap_pop": true, "domain": false, "dnsbl": false, "cve": false} {
+		if !accepts(component.Schema.Attributes["monitor_type"], kind) {
+			t.Errorf("component does not accept %s", kind)
+		}
+		if accepts(hidden, kind) != onPage {
+			t.Errorf("hidden_monitors: %s accepted = %t, want %t", kind, !onPage, onPage)
+		}
+	}
+}
+
+// Acceptance: a domain and an IP as components, cve with UPTIMEIFY_ACC_CVE_PRODUCT and UPTIMEIFY_ACC_CVE_BRANCH.
+func TestAccStatusPageComponentStateMonitors(t *testing.T) {
+	spAccSkip(t)
+	n := time.Now().UnixNano() % 1_000_000
+	name := fmt.Sprintf("tfacc-spk-%d", n)
+	domain := name + ".example.com"
+	config := statusPageConfig(t, name, name, "include_customer_monitors = false") + fmt.Sprintf(`
+resource "uptimeify_customer_domain" "domain" {
+  customer_id = tonumber(data.uptimeify_customer.c.id)
+  domain_name = %q
+}
+
+resource "uptimeify_customer_ip" "dnsbl" {
+  customer_id = tonumber(data.uptimeify_customer.c.id)
+  ip_address  = "8.8.4.%d"
+}
+`, domain, n%250+1)
+	monitors := map[string]string{"domain": "uptimeify_customer_domain.domain", "dnsbl": "uptimeify_customer_ip.dnsbl"}
+	if slug, branch := os.Getenv("UPTIMEIFY_ACC_CVE_PRODUCT"), os.Getenv("UPTIMEIFY_ACC_CVE_BRANCH"); slug != "" && branch != "" {
+		monitors["cve"] = "uptimeify_cve_monitor.cve"
+		config += fmt.Sprintf(`
+resource "uptimeify_cve_monitor" "cve" {
+  customer_id = tonumber(data.uptimeify_customer.c.id)
+  name        = %q
+  entry {
+    product_slug = %q
+    branch       = %q
+  }
+}
+`, name, slug, branch)
+	}
+	var pageID string
+	checks := []tfresource.TestCheckFunc{
+		spSaveID("uptimeify_status_page.p", &pageID),
+		tfresource.TestCheckResourceAttr("uptimeify_status_page_component.domain", "name", domain),
+	}
+	steps := []tfresource.TestStep{{}}
+	for kind, monitor := range monitors {
+		component := "uptimeify_status_page_component." + kind
+		config += fmt.Sprintf(`
+resource "uptimeify_status_page_component" %[1]q {
+  status_page_id = tonumber(uptimeify_status_page.p.id)
+  source_kind    = "monitor"
+  monitor_type   = %[1]q
+  monitor_id     = tonumber(%[2]s.id)
+}
+`, kind, monitor)
+		checks = append(checks,
+			tfresource.TestCheckResourceAttr(component, "monitor_type", kind),
+			tfresource.TestCheckResourceAttrPair(component, "monitor_id", monitor, "id"))
+		steps = append(steps, tfresource.TestStep{ResourceName: component, ImportState: true, ImportStateVerify: true})
+	}
+	steps[0] = tfresource.TestStep{Config: config, Check: tfresource.ComposeAggregateTestCheckFunc(checks...)}
+
+	tfresource.Test(t, tfresource.TestCase{
+		PreCheck:                 func() { accPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProviders,
+		CheckDestroy:             statusPageGone(&pageID),
+		Steps:                    steps,
+	})
 }
 
 // Unit: written custom_css stays in state while the server's stored form is unchanged.

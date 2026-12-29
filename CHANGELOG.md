@@ -6,6 +6,9 @@
   lookup by `name` does not skip them any more. Organization and customer channels are unchanged.
 - `uptimeify_im_outbound_integration` (resource and data source): new attribute `region` (`us` or `eu`) for
   `pagerduty_v2` and `opsgenie`. Existing configurations plan without changes.
+- `uptimeify_status_page_component`: `monitor_type` also takes `domain`, `dnsbl` and `cve`, for an
+  `uptimeify_customer_domain`, `uptimeify_customer_ip` or `uptimeify_cve_monitor`. These components follow the last
+  check result and have no uptime bar. `hidden_monitors` of `uptimeify_status_page` is unchanged.
 - `uptimeify_sso_oidc`: the documentation of `default_role` says that API tokens cannot set `admin`
   (403 `nonUserSessionForbidden`). No change in behavior.
 - Documentation: a new host needs the stored secrets again, so change the matching `*_wo_version` in the same

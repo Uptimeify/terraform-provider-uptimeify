@@ -61,8 +61,8 @@ resource "uptimeify_status_page_component" "github" {
 - `description` (String) Up to 1000 characters.
 - `group_id` (Number) Numeric id of an `uptimeify_status_page_component_group` of the same page. Unset = no group.
 - `manual_status` (String) With `source_kind = "manual"` only: `operational` (default), `degraded`, `partial_outage`, `major_outage` or `maintenance`.
-- `monitor_id` (Number) With `source_kind = "monitor"`: numeric monitor id, a monitor of the page's customer. One component per monitor and page.
-- `monitor_type` (String) With `source_kind = "monitor"`: `http` (website), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp` or `imap_pop`.
+- `monitor_id` (Number) With `source_kind = "monitor"`: numeric monitor id, a monitor of the page's customer. For `domain` the id of an `uptimeify_customer_domain`, for `dnsbl` of an `uptimeify_customer_ip`, for `cve` of an `uptimeify_cve_monitor`. One component per monitor and page.
+- `monitor_type` (String) With `source_kind = "monitor"`: `http` (website), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp`, `imap_pop`, `domain`, `dnsbl` or `cve`. `domain` (domain expiry), `dnsbl` (blacklists) and `cve` follow the last check result and have no uptime bar.
 - `name` (String) 1 to 120 characters. Required for `manual`; defaults to the monitor or provider name.
 - `show_uptime` (Boolean) Default `true`.
 - `sort` (Number) Position, ascending, 0 to 100000. Unset = after the last component at creation.

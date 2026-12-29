@@ -85,16 +85,18 @@ func (r *statusPageComponentResource) Schema(_ context.Context, _ resource.Schem
 				Description: "`monitor`, `manual` or `dependency`. Changing it replaces the component.",
 				Validators:  []validator.String{stringvalidator.OneOf(client.ComponentSourceKinds...)}},
 			"monitor_type": schema.StringAttribute{Optional: true, PlanModifiers: replaceS,
-				Description: "With `source_kind = \"monitor\"`: `http` (website), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp` or `imap_pop`.",
-				Validators:  []validator.String{stringvalidator.OneOf(client.MonitorKinds...)}},
+				Description: "With `source_kind = \"monitor\"`: `http` (website), `dns`, `icmp`, `smtp`, `ssh`, `tcp`, `ftp`, `imap_pop`, `domain`, `dnsbl` or `cve`. " +
+					"`domain` (domain expiry), `dnsbl` (blacklists) and `cve` follow the last check result and have no uptime bar.",
+				Validators: []validator.String{stringvalidator.OneOf(client.ComponentMonitorKinds...)}},
 			"monitor_id": schema.Int64Attribute{Optional: true, PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
-				Description: "With `source_kind = \"monitor\"`: numeric monitor id, a monitor of the page's customer. One component per monitor and page.",
-				Validators:  []validator.Int64{int64validator.AtLeast(1)}},
+				Description: "With `source_kind = \"monitor\"`: numeric monitor id, a monitor of the page's customer. For `domain` the id of an " +
+					"`uptimeify_customer_domain`, for `dnsbl` of an `uptimeify_customer_ip`, for `cve` of an `uptimeify_cve_monitor`. One component per monitor and page.",
+				Validators: []validator.Int64{int64validator.AtLeast(1)}},
 			"dependency_slug": schema.StringAttribute{Optional: true, PlanModifiers: replaceS,
 				Description: "With `source_kind = \"dependency\"`: provider slug from `GET /api/public/dependencies`, e.g. `github`. The provider must be in an " +
 					"`uptimeify_third_party_monitor` of the page's customer (for a page without a customer: of the organization), otherwise the " +
 					"create fails with `thirdPartyMonitorRequired`. One component per provider and page.",
-				Validators:  []validator.String{stringvalidator.LengthBetween(1, 120)}},
+				Validators: []validator.String{stringvalidator.LengthBetween(1, 120)}},
 			"manual_status": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keepS,
 				Description: "With `source_kind = \"manual\"` only: `operational` (default), `degraded`, `partial_outage`, `major_outage` or `maintenance`.",
 				Validators:  []validator.String{stringvalidator.OneOf(client.ComponentManualStatuses...)}},
