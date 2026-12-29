@@ -12,11 +12,11 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     env:
-      GO_VERSION: 1.25.14
-      GO_SHA256_amd64: a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712
-      GO_SHA256_arm64: 9bf234ea70ffec9347fdf6b22ce4add51717d3386a38a441e8c8743fceb5eaee
+      GO_VERSION: 1.27.5
+      GO_SHA256_amd64: 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+      GO_SHA256_arm64: 6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       # Keine KI-Zuschreibung in der History (der GitHub-Spiegel ist oeffentlich gedacht).

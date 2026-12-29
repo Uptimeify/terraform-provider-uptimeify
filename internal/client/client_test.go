@@ -239,7 +239,7 @@ func TestPaidQuotaError(t *testing.T) {
 }
 
 func TestSecretForNewHostError(t *testing.T) {
-	for _, code := range []string{"monitorSecretRequiredForNewTarget", "smtpPasswordRequiredForNewHost"} {
+	for _, code := range []string{"monitorSecretRequiredForNewTarget", "smtpPasswordRequiredForNewHost", "channelSecretRequiredForNewTarget"} {
 		c, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusBadRequest)
 			_, _ = w.Write([]byte(`{"statusCode":400,"statusMessage":"send it again","data":{"code":"` + code + `"}}`))
