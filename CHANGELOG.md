@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `uptimeify_im_outbound_integration` (resource and data source): new attribute `region` (`us` or `eu`) for
+  `pagerduty_v2` (default `us`) and `opsgenie` (default `eu`). Changing it on a `pagerduty_v2` integration sends
+  `routing_key_wo` along. Existing configurations plan without changes.
 - `uptimeify_sso_oidc`: the documentation of `default_role` says that API tokens cannot set `admin`
   (403 `nonUserSessionForbidden`). No change in behavior.
 - Documentation: a new host needs the stored secrets again, so change the matching `*_wo_version` in the same

@@ -85,6 +85,7 @@ type ImOutboundConfig struct {
 	IncidentChannelMinSeverity *string `json:"incidentChannelMinSeverity"`
 	IncidentChannelPrivate     *bool   `json:"incidentChannelPrivate"`
 	LinearTeamID               *string `json:"linearTeamId"`
+	Region                     *string `json:"region"`
 
 	// Ticket systems (zammad, zendesk, halopsa, topdesk, autotask, connectwise).
 	HasClientSecret      bool    `json:"hasClientSecret"`

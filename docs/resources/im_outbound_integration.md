@@ -182,6 +182,7 @@ resource "uptimeify_im_outbound_integration" "autotask" {
 - `private_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `connectwise`: private key of the API member, required. Write-only: sent on create and whenever `secrets_wo_version` changes.
 - `project_key` (String) `jira`: project key, required.
 - `read_only` (Boolean) `slack_app`: card without action buttons, for stakeholder channels. Default `false`.
+- `region` (String) `pagerduty_v2` (default `us`), `opsgenie` (default `eu`): region of the account the key belongs to, `us` or `eu`. A PagerDuty routing key works only in its own region: change `routing_key_wo` in the same apply, it is sent along. Alerts already open in the previous region stay open there. Removing the attribute keeps the stored region.
 - `routing_key_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `pagerduty_v2`: integration routing key, required. Write-only: sent on create and whenever `secrets_wo_version` changes.
 - `secrets_wo_version` (Number) Change to resend every `*_wo` value.
 - `signing_secret_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) `webhook`: HMAC key, at least 16 characters. Every delivery then carries `X-Webhook-Signature`, the hex HMAC-SHA256 of the raw body. Write-only: sent on create and whenever `secrets_wo_version` changes.

@@ -97,6 +97,36 @@ func TestImOutboundPatch(t *testing.T) {
 	}
 }
 
+// Unit: a new PagerDuty region takes the routing key along (the API refuses the stored one), Opsgenie does not
+// need it, and a region left out of the configuration is never sent.
+func TestImOutboundRegion(t *testing.T) {
+	ctx := context.Background()
+	patch := func(typ string, from, to types.String) string {
+		state, cfg := outboundTestModel(typ), outboundTestModel(typ)
+		state.Region = from
+		plan := state
+		plan.Region = to
+		cfg.RoutingKeyWO, cfg.APIKeyWO = types.StringValue("rk"), types.StringValue("ak")
+		return mustJSON(t, outboundPatch(ctx, &plan, &state, &cfg))
+	}
+	us, eu := types.StringValue("us"), types.StringValue("eu")
+	for _, c := range []struct {
+		typ      string
+		from, to types.String
+		want     string
+	}{
+		{"pagerduty_v2", types.StringNull(), eu, `{"config":{"region":"eu","routingKey":"rk"}}`},
+		{"pagerduty_v2", eu, us, `{"config":{"region":"us","routingKey":"rk"}}`},
+		{"pagerduty_v2", eu, eu, `{}`},
+		{"pagerduty_v2", types.StringNull(), types.StringUnknown(), `{}`},
+		{"opsgenie", eu, us, `{"config":{"region":"us"}}`},
+	} {
+		if got := patch(c.typ, c.from, c.to); got != c.want {
+			t.Errorf("%s %s -> %s: %s, want %s", c.typ, c.from, c.to, got, c.want)
+		}
+	}
+}
+
 // outboundTestModel: every attribute known, switches at their default false.
 func outboundTestModel(typ string) imOutboundResourceModel {
 	var m imOutboundResourceModel
@@ -347,7 +377,9 @@ func imOutboundConfig(team int64, name string, step int) string {
 	linTeam := "9cfb482a-81e3-4154-b5b9-2c805e70a02d"
 	// ticket systems: step 2 changes a plain field, drops the optional ids and resends the secrets
 	zgroup, haloOpt, ack := "Users", `halo_ticket_type_id = "31"`+"\n  halo_customer_id = \"12\"", "21"
+	region := "us"
 	if step == 2 {
+		region = "eu" // the API refuses it without the routing key, whose version does not change here
 		kinds, sev, active, ver, hook, on = `["resolved"]`, `["sev1", "sev2"]`, "false", 2, "b", "false"
 		linTeam = "1d2c3b4a-0000-4000-8000-00000000abcd"
 		zgroup, haloOpt, ack = "Ops", "", "22"
@@ -401,6 +433,7 @@ resource "uptimeify_im_outbound_integration" "jira" {
 resource "uptimeify_im_outbound_integration" "pd" {
   name           = "%[2]s-pd"
   type           = "pagerduty_v2"
+  region         = "%[13]s"
   routing_key_wo = "tfacc-routing-key"
 }
 
@@ -473,7 +506,7 @@ resource "uptimeify_im_outbound_integration" "cw" {
 }
 
 data "uptimeify_im_outbound_integration" "by_name" { name = uptimeify_im_outbound_integration.hook.name }
-`, team, name, kinds, sev, active, ver, hook, on, linTeam, zgroup, haloOpt, ack)
+`, team, name, kinds, sev, active, ver, hook, on, linTeam, zgroup, haloOpt, ack, region)
 }
 
 func TestAccImOutboundIntegration(t *testing.T) {
@@ -518,6 +551,7 @@ func TestAccImOutboundIntegration(t *testing.T) {
 					tfresource.TestCheckResourceAttr(j, "base_url", "https://tfacc.atlassian.net"),
 					tfresource.TestCheckNoResourceAttr(j, "team_id"),
 					tfresource.TestCheckResourceAttr(p, "has_routing_key", "true"),
+					tfresource.TestCheckResourceAttr(p, "region", "us"),
 					tfresource.TestCheckNoResourceAttr(p, "event_kinds"),
 					tfresource.TestCheckResourceAttrPair("data.uptimeify_im_outbound_integration.by_name", "id", h, "id"),
 					tfresource.TestCheckResourceAttr(h, "has_signing_secret", "true"),
@@ -570,9 +604,10 @@ func TestAccImOutboundIntegration(t *testing.T) {
 					tfresource.TestCheckNoResourceAttr(halo, "halo_ticket_type_id"),
 					tfresource.TestCheckNoResourceAttr(halo, "halo_customer_id"),
 					tfresource.TestCheckResourceAttr(halo, "ack_status", "22"),
+					tfresource.TestCheckResourceAttr(p, "region", "eu"),
 					tfresource.TestCheckResourceAttr(halo, "has_client_secret", "true"),
 					func(st *terraform.State) error {
-						for _, r := range []string{h, mm, lin, zm, halo} {
+						for _, r := range []string{h, mm, lin, zm, halo, p} {
 							if st.RootModule().Resources[r].Primary.ID != ids[r] {
 								return fmt.Errorf("%s was replaced", r)
 							}
@@ -583,6 +618,7 @@ func TestAccImOutboundIntegration(t *testing.T) {
 			},
 			{ResourceName: h, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"secrets_wo_version"}},
 			{ResourceName: j, ImportState: true, ImportStateVerify: true},
+			{ResourceName: p, ImportState: true, ImportStateVerify: true},
 			{ResourceName: mm, ImportState: true, ImportStateVerify: true},
 			{ResourceName: lin, ImportState: true, ImportStateVerify: true},
 			{ResourceName: zm, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"secrets_wo_version"}},
