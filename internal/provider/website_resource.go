@@ -303,8 +303,8 @@ func (r *websiteResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"Updates use the partial mode of `PATCH /api/websites/{id}` whenever every changed field is one that mode accepts " +
 			"(name, url, status, interval, timeout, checks, keyword, expected response, connect target, SSL/domain days, page sizes, grace period). " +
 			"Changes to the customer, countries, HTTP method, redirects, cookies, auth or the write-only secrets need the full mode, " +
-			"which resets omitted fields to defaults, so the provider then sends every attribute and re-applies any value the full mode coerced " +
-			"(`ssl_error_days = 0`, `min_page_size = 0`) with a partial PATCH.\n\n" +
+			"so the provider then sends every attribute and re-applies any value the full mode stored differently " +
+			"(`min_page_size = 0`, `max_page_size = 0`) with a partial PATCH.\n\n" +
 			"Secrets (custom headers, request body, authorization header, basic auth password) are write-only: the API never returns them. " +
 			"Bump the matching `*_wo_version` to send changed values.",
 		Attributes: map[string]schema.Attribute{
@@ -629,9 +629,8 @@ func (r *websiteResource) Update(ctx context.Context, req resource.UpdateRequest
 
 // websiteUpdateBody chooses the PATCH mode (api-standards §27 B9). Partial mode writes only the
 // keys it is sent, but accepts only a subset of fields and silently drops the rest. Full mode
-// (customerId + name + url in the body) accepts every field but resets omitted ones (status to
-// active, interval to 30, search term to null, ...), so it gets every attribute. Auth and the
-// write-only secrets exist only in full mode.
+// (customerId + name + url in the body) accepts every field and gets every attribute; null clears
+// a value, an omitted field keeps it. Auth and the write-only secrets exist only in full mode.
 func websiteUpdateBody(plan, state *websiteModel, secretsChanged bool) (map[string]any, bool) {
 	full := secretsChanged
 	for _, f := range websiteFields {
