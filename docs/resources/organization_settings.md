@@ -62,7 +62,7 @@ resource "uptimeify_organization_settings" "this" {
 - `require_mfa_customers` (Boolean) Require two-step verification for customer users (logins limited to customers). Changing it needs a signed-in admin who has two-step verification: API tokens are refused (`nonUserSessionForbidden`). An unchanged value is never sent. Unset = keep.
 - `require_mfa_editors` (Boolean) Require two-step verification for team editors. Changing it needs a signed-in admin who has two-step verification: API tokens are refused (`nonUserSessionForbidden`). An unchanged value is never sent. Unset = keep.
 - `require_mfa_readonly` (Boolean) Require two-step verification for team readonly members. Changing it needs a signed-in admin who has two-step verification: API tokens are refused (`nonUserSessionForbidden`). An unchanged value is never sent. Unset = keep.
-- `sms_overage_safety_cap_cents_monthly` (Number) Monthly SMS overage cap in cents. Only global admins may change it (`forbidden` for organization tokens); an unchanged value is never sent. Clearing it (null) is not possible here. Unset = keep.
+- `sms_overage_safety_cap_cents_monthly` (Number) Monthly SMS overage cap in cents, 0 = no SMS beyond the included quota. Organization tokens cannot raise it above the maximum set by Uptimeify, or above the current value if there is no maximum (`smsCapRaiseForbidden`); an unchanged value is never sent. Clearing it (null) is not possible here. Unset = keep.
 - `street` (String) Billing address. Unset = keep the current value.
 - `vat_id` (String) VAT ID. Changing it resets the VIES verdict until it is validated again. Unset = keep the current value.
 
