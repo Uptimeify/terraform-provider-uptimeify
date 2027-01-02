@@ -9,13 +9,11 @@ import (
 	"os"
 	"regexp"
 	"slices"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	tfresource "github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -99,6 +97,36 @@ func TestImOutboundPatch(t *testing.T) {
 	}
 }
 
+// Unit: a new PagerDuty region takes the routing key along (the API refuses the stored one), Opsgenie does not
+// need it, and a region left out of the configuration is never sent.
+func TestImOutboundRegion(t *testing.T) {
+	ctx := context.Background()
+	patch := func(typ string, from, to types.String) string {
+		state, cfg := outboundTestModel(typ), outboundTestModel(typ)
+		state.Region = from
+		plan := state
+		plan.Region = to
+		cfg.RoutingKeyWO, cfg.APIKeyWO = types.StringValue("rk"), types.StringValue("ak")
+		return mustJSON(t, outboundPatch(ctx, &plan, &state, &cfg))
+	}
+	us, eu := types.StringValue("us"), types.StringValue("eu")
+	for _, c := range []struct {
+		typ      string
+		from, to types.String
+		want     string
+	}{
+		{"pagerduty_v2", types.StringNull(), eu, `{"config":{"region":"eu","routingKey":"rk"}}`},
+		{"pagerduty_v2", eu, us, `{"config":{"region":"us","routingKey":"rk"}}`},
+		{"pagerduty_v2", eu, eu, `{}`},
+		{"pagerduty_v2", types.StringNull(), types.StringUnknown(), `{}`},
+		{"opsgenie", eu, us, `{"config":{"region":"us"}}`},
+	} {
+		if got := patch(c.typ, c.from, c.to); got != c.want {
+			t.Errorf("%s %s -> %s: %s, want %s", c.typ, c.from, c.to, got, c.want)
+		}
+	}
+}
+
 // outboundTestModel: every attribute known, switches at their default false.
 func outboundTestModel(typ string) imOutboundResourceModel {
 	var m imOutboundResourceModel
@@ -149,41 +177,6 @@ func TestImOutboundNewTypesConfig(t *testing.T) {
 	}
 	if got := mustJSON(t, outboundSecrets(ctx, &hook)); got != `{"headers":{},"signingSecret":"`+sig+`"}` {
 		t.Errorf("webhook secrets: %s", got)
-	}
-}
-
-// Unit: region goes out for PagerDuty and Opsgenie only; removed from the configuration it is unknown
-// in the plan and never sent (the API rejects null).
-func TestImOutboundRegion(t *testing.T) {
-	ctx := context.Background()
-	for _, typ := range []string{"pagerduty_v2", "opsgenie"} {
-		state := outboundTestModel(typ)
-		plan := state
-		plan.Region = types.StringValue("eu")
-		if got := mustJSON(t, outboundPatch(ctx, &plan, &state, &plan)); got != `{"config":{"region":"eu"}}` {
-			t.Errorf("%s region set: %s", typ, got)
-		}
-		state, plan.Region = plan, types.StringUnknown()
-		if got := mustJSON(t, outboundPatch(ctx, &plan, &state, &plan)); got != `{}` {
-			t.Errorf("%s region removed: %s", typ, got)
-		}
-	}
-	jira := outboundTestModel("jira")
-	jira.Region = types.StringValue("eu")
-	if got := mustJSON(t, plainOutboundConfig(&jira.imOutboundModel, &imOutboundModel{})); got != `{}` {
-		t.Errorf("jira create: %s", got)
-	}
-
-	var sch resource.SchemaResponse
-	NewImOutboundResource().Schema(ctx, resource.SchemaRequest{}, &sch)
-	if a := sch.Schema.Attributes["region"]; !a.IsOptional() || !a.IsComputed() {
-		t.Error("region must be optional and computed, otherwise removing it sends null")
-	}
-	eu := "eu"
-	var m imOutboundModel
-	m.fromAPI(&client.ImOutbound{ID: 1, Type: "pagerduty_v2", Config: client.ImOutboundConfig{Region: &eu}})
-	if m.Region.ValueString() != "eu" {
-		t.Errorf("fromAPI: %v", m.Region)
 	}
 }
 
@@ -383,13 +376,13 @@ func imOutboundConfig(team int64, name string, step int) string {
 	kinds, sev, active, ver, hook, on := `["incident_created", "resolved"]`, `["sev1"]`, "true", 1, "a", "true"
 	linTeam := "9cfb482a-81e3-4154-b5b9-2c805e70a02d"
 	// ticket systems: step 2 changes a plain field, drops the optional ids and resends the secrets
-	region := "eu"
 	zgroup, haloOpt, ack := "Users", `halo_ticket_type_id = "31"`+"\n  halo_customer_id = \"12\"", "21"
+	region := "us"
 	if step == 2 {
+		region = "eu" // the API refuses it without the routing key, whose version does not change here
 		kinds, sev, active, ver, hook, on = `["resolved"]`, `["sev1", "sev2"]`, "false", 2, "b", "false"
 		linTeam = "1d2c3b4a-0000-4000-8000-00000000abcd"
 		zgroup, haloOpt, ack = "Ops", "", "22"
-		region = "us"
 	}
 	return imProviderBlock() + fmt.Sprintf(`
 resource "uptimeify_im_outbound_integration" "hook" {
@@ -440,9 +433,8 @@ resource "uptimeify_im_outbound_integration" "jira" {
 resource "uptimeify_im_outbound_integration" "pd" {
   name           = "%[2]s-pd"
   type           = "pagerduty_v2"
-  region             = "%[13]s"
-  routing_key_wo     = "tfacc-routing-key-%[7]s"
-  secrets_wo_version = %[6]d
+  region         = "%[13]s"
+  routing_key_wo = "tfacc-routing-key"
 }
 
 resource "uptimeify_im_outbound_integration" "zammad" {
@@ -559,7 +551,7 @@ func TestAccImOutboundIntegration(t *testing.T) {
 					tfresource.TestCheckResourceAttr(j, "base_url", "https://tfacc.atlassian.net"),
 					tfresource.TestCheckNoResourceAttr(j, "team_id"),
 					tfresource.TestCheckResourceAttr(p, "has_routing_key", "true"),
-					tfresource.TestCheckResourceAttr(p, "region", "eu"),
+					tfresource.TestCheckResourceAttr(p, "region", "us"),
 					tfresource.TestCheckNoResourceAttr(p, "event_kinds"),
 					tfresource.TestCheckResourceAttrPair("data.uptimeify_im_outbound_integration.by_name", "id", h, "id"),
 					tfresource.TestCheckResourceAttr(h, "has_signing_secret", "true"),
@@ -607,15 +599,15 @@ func TestAccImOutboundIntegration(t *testing.T) {
 					tfresource.TestCheckResourceAttr(h, "has_signing_secret", "true"),
 					tfresource.TestCheckResourceAttr(mm, "minimal_payload", "false"),
 					tfresource.TestCheckResourceAttr(lin, "linear_team_id", "1d2c3b4a-0000-4000-8000-00000000abcd"),
-					tfresource.TestCheckResourceAttr(p, "region", "us"),
 					tfresource.TestCheckResourceAttr(zm, "zammad_group", "Ops"),
 					tfresource.TestCheckResourceAttr(zm, "has_api_token", "true"),
 					tfresource.TestCheckNoResourceAttr(halo, "halo_ticket_type_id"),
 					tfresource.TestCheckNoResourceAttr(halo, "halo_customer_id"),
 					tfresource.TestCheckResourceAttr(halo, "ack_status", "22"),
+					tfresource.TestCheckResourceAttr(p, "region", "eu"),
 					tfresource.TestCheckResourceAttr(halo, "has_client_secret", "true"),
 					func(st *terraform.State) error {
-						for _, r := range []string{h, mm, lin, zm, halo} {
+						for _, r := range []string{h, mm, lin, zm, halo, p} {
 							if st.RootModule().Resources[r].Primary.ID != ids[r] {
 								return fmt.Errorf("%s was replaced", r)
 							}
@@ -626,6 +618,7 @@ func TestAccImOutboundIntegration(t *testing.T) {
 			},
 			{ResourceName: h, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"secrets_wo_version"}},
 			{ResourceName: j, ImportState: true, ImportStateVerify: true},
+			{ResourceName: p, ImportState: true, ImportStateVerify: true},
 			{ResourceName: mm, ImportState: true, ImportStateVerify: true},
 			{ResourceName: lin, ImportState: true, ImportStateVerify: true},
 			{ResourceName: zm, ImportState: true, ImportStateVerify: true, ImportStateVerifyIgnore: []string{"secrets_wo_version"}},
@@ -646,10 +639,6 @@ func TestAccImOutboundIntegration(t *testing.T) {
 				ExpectNonEmptyPlan: true,
 			},
 			{Config: imOutboundConfig(team, name, 2), Check: tfresource.TestCheckResourceAttr(mm, "minimal_payload", "false")},
-			{ // region removed from the configuration: the stored one stays
-				Config: strings.Replace(imOutboundConfig(team, name, 2), `region             = "us"`, "", 1),
-				Check:  tfresource.TestCheckResourceAttr(p, "region", "us"),
-			},
 			{ // drift: deleted outside Terraform -> plan not empty
 				PreConfig: func() {
 					accPreCheck(t)

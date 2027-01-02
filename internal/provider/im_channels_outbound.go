@@ -51,7 +51,6 @@ type imOutboundModel struct {
 	Email          types.String `tfsdk:"email"`
 	BaseURL        types.String `tfsdk:"base_url"`
 	ProjectKey     types.String `tfsdk:"project_key"`
-	Region         types.String `tfsdk:"region"`
 	HasWebhookURL  types.Bool   `tfsdk:"has_webhook_url"`
 	HasBearerToken types.Bool   `tfsdk:"has_bearer_token"`
 	HasHeaders     types.Bool   `tfsdk:"has_headers"`
@@ -70,6 +69,7 @@ type imOutboundModel struct {
 	IncidentChannelMinSeverity types.String `tfsdk:"incident_channel_min_severity"`
 	IncidentChannelPrivate     types.Bool   `tfsdk:"incident_channel_private"`
 	LinearTeamID               types.String `tfsdk:"linear_team_id"`
+	Region                     types.String `tfsdk:"region"`
 	// Added with the ticket-system types (zammad, zendesk, halopsa, topdesk, autotask, connectwise).
 	HasClientSecret      types.Bool   `tfsdk:"has_client_secret"`
 	HasAPISecret         types.Bool   `tfsdk:"has_api_secret"`
@@ -140,10 +140,10 @@ var outboundFieldTypes = map[string][]string{
 	"email":                         {"jira", "zendesk"},
 	"base_url":                      {"jira", "zammad", "zendesk", "halopsa", "topdesk", "autotask", "connectwise"},
 	"project_key":                   {"jira"},
-	"region":                        {"pagerduty_v2", "opsgenie"},
 	"routing_key_wo":                {"pagerduty_v2"},
 	"api_key_wo":                    {"opsgenie", "linear"},
 	"linear_team_id":                {"linear"},
+	"region":                        {"pagerduty_v2", "opsgenie"},
 	"client_secret_wo":              {"halopsa"},
 	"api_secret_wo":                 {"autotask"},
 	"integration_code_wo":           {"autotask"},
@@ -237,8 +237,7 @@ func (m *imOutboundResourceModel) configFields() map[string]attr.Value {
 // plainFields are the non-secret config attributes, keyed by attribute name.
 func (m *imOutboundModel) plainFields() map[string]attr.Value {
 	f := map[string]attr.Value{
-		"email": m.Email, "base_url": m.BaseURL, "project_key": m.ProjectKey, "linear_team_id": m.LinearTeamID,
-		"region":          m.Region,
+		"email": m.Email, "base_url": m.BaseURL, "project_key": m.ProjectKey, "linear_team_id": m.LinearTeamID, "region": m.Region,
 		"minimal_payload": m.MinimalPayload, "action_links": m.ActionLinks, "workspace_id": m.WorkspaceID,
 		"channel_id": m.ChannelID, "read_only": m.ReadOnly, "thread_comment_sync": m.ThreadCommentSync,
 		"incident_channel_min_severity": m.IncidentChannelMinSeverity, "incident_channel_private": m.IncidentChannelPrivate,
@@ -251,8 +250,7 @@ func (m *imOutboundModel) plainFields() map[string]attr.Value {
 
 // plainAPIKeys maps plainFields names to the API config keys.
 var plainAPIKeys = map[string]string{
-	"email": "email", "base_url": "baseUrl", "project_key": "projectKey", "linear_team_id": "linearTeamId",
-	"region":          "region",
+	"email": "email", "base_url": "baseUrl", "project_key": "projectKey", "linear_team_id": "linearTeamId", "region": "region",
 	"minimal_payload": "minimalPayload", "action_links": "actionLinks", "workspace_id": "workspaceId",
 	"channel_id": "channelId", "read_only": "readOnly", "thread_comment_sync": "threadCommentSync",
 	"incident_channel_min_severity": "incidentChannelMinSeverity", "incident_channel_private": "incidentChannelPrivate",
@@ -274,7 +272,6 @@ func (m *imOutboundModel) fromAPI(o *client.ImOutbound) {
 	m.Email = types.StringPointerValue(o.Config.Email)
 	m.BaseURL = types.StringPointerValue(o.Config.BaseURL)
 	m.ProjectKey = types.StringPointerValue(o.Config.ProjectKey)
-	m.Region = types.StringPointerValue(o.Config.Region)
 	m.HasWebhookURL = types.BoolValue(o.Config.HasWebhookURL)
 	m.HasBearerToken = types.BoolValue(o.Config.HasBearerToken)
 	m.HasHeaders = types.BoolValue(o.Config.HasHeaders)
@@ -292,6 +289,7 @@ func (m *imOutboundModel) fromAPI(o *client.ImOutbound) {
 	m.IncidentChannelMinSeverity = types.StringPointerValue(o.Config.IncidentChannelMinSeverity)
 	m.IncidentChannelPrivate = isTrue(o.Config.IncidentChannelPrivate)
 	m.LinearTeamID = types.StringPointerValue(o.Config.LinearTeamID)
+	m.Region = types.StringPointerValue(o.Config.Region)
 	m.HasClientSecret = types.BoolValue(o.Config.HasClientSecret)
 	m.HasAPISecret = types.BoolValue(o.Config.HasAPISecret)
 	m.HasIntegrationCode = types.BoolValue(o.Config.HasIntegrationCode)
@@ -407,6 +405,12 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 			"linear_team_id": schema.StringAttribute{Optional: true,
 				Validators:  []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`), "must be a Linear team id (UUID)")},
 				Description: "`linear`: id (UUID) of the Linear team issues are created in, not the team key, required."},
+			"region": schema.StringAttribute{Optional: true, Computed: true, PlanModifiers: keep,
+				Validators: []validator.String{stringvalidator.OneOf("us", "eu")},
+				Description: "`pagerduty_v2` (default `us`), `opsgenie` (default `eu`): region of the account the key belongs " +
+					"to, `us` or `eu`. A PagerDuty routing key works only in its own region: change `routing_key_wo` in the same " +
+					"apply, it is sent along. Alerts already open in the previous region stay open there. Removing the " +
+					"attribute keeps the stored region."},
 			"has_signing_secret": has("Whether a webhook signing secret is stored."),
 			"has_inbound_token": has("`jira`/`zammad`/`zendesk`/`topdesk`: whether the back channel from the ticket system " +
 				"is switched on (managed outside Terraform)."),
@@ -423,12 +427,7 @@ func (r *imOutboundResource) Schema(_ context.Context, _ resource.SchemaRequest,
 				"`https://webservices3.autotask.net/atservicesrest`; `connectwise`: full API base with codebase, e.g. " +
 				"`https://api-eu.myconnectwise.net/v4_6_release/apis/3.0`. Stored secrets are not reused for another URL: change " +
 				"`secrets_wo_version` in the same apply, else 400 `invalidRequestBody`."},
-			"project_key": schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
-			"region": schema.StringAttribute{Optional: true, Computed: true,
-				Description: "`pagerduty_v2`/`opsgenie`: region of the account the key belongs to, `us` or `eu`. Never set = `us` " +
-					"for `pagerduty_v2`, `eu` for `opsgenie`. Removing it from the configuration keeps the stored region. " +
-					"Changing it on a `pagerduty_v2` integration needs the routing key again: change `secrets_wo_version` in the same apply.",
-				Validators: []validator.String{stringvalidator.OneOf("us", "eu")}},
+			"project_key":      schema.StringAttribute{Optional: true, Description: "`jira`: project key, required."},
 			"has_webhook_url":  has("Whether a webhook URL is stored."),
 			"has_bearer_token": has("Whether a bearer token is stored."),
 			"has_headers":      has("Whether custom headers are stored."),
@@ -598,6 +597,10 @@ func outboundPatch(ctx context.Context, plan, state, cfg *imOutboundResourceMode
 		for k, v := range outboundSecrets(ctx, cfg) {
 			config[k] = v
 		}
+	}
+	// The API does not reuse the stored routing key for another region.
+	if _, ok := config["region"]; ok && plan.Type.ValueString() == "pagerduty_v2" && !cfg.RoutingKeyWO.IsNull() {
+		config["routingKey"] = cfg.RoutingKeyWO.ValueString()
 	}
 	if len(config) > 0 {
 		patch["config"] = config

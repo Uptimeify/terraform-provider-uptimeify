@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.12.0
 
 - `uptimeify_notification_channel` (data source): the API no longer has channels for a single website, so the
   lookup by `name` does not skip them any more. Organization and customer channels are unchanged.
 - `uptimeify_im_outbound_integration` (resource and data source): new attribute `region` (`us` or `eu`) for
-  `pagerduty_v2` and `opsgenie`. Existing configurations plan without changes.
+  `pagerduty_v2` (default `us`) and `opsgenie` (default `eu`). Changing it on a `pagerduty_v2` integration sends
+  `routing_key_wo` along. Existing configurations plan without changes.
 - `uptimeify_status_page_component`: `monitor_type` also takes `domain`, `dnsbl` and `cve`, for an
   `uptimeify_customer_domain`, `uptimeify_customer_ip` or `uptimeify_cve_monitor`. These components follow the last
   check result and have no uptime bar. `hidden_monitors` of `uptimeify_status_page` is unchanged.
@@ -20,7 +21,7 @@
   (`uptimeify_notification_channel`). The error of the API for monitors, SMTP settings, channels and the escalation
   webhook now says so too.
 - `uptimeify_website`: the documentation no longer says that a full update resets omitted fields and stores
-  `ssl_error_days = 0` differently. The API changed both on 28.12.2026. No change in behavior.
+  `ssl_error_days = 0` differently. The API changed both on 2026-12-28. No change in behavior.
 - `uptimeify_user`: upper and lower case in `email` no longer matter. The API stores addresses in lower case; a
   configuration such as `Ops@Example.com` failed on create with "inconsistent result after apply" or planned to
   replace the login. The state keeps the configured spelling, and changing only the spelling updates the state
