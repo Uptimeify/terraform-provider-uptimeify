@@ -102,7 +102,7 @@ resource "uptimeify_website" "failover_never_runs" {
 - `authorization_header_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only value of the Authorization header for `auth_mode = "authorization_header"`. Sent with create and whenever `auth_mode`, `basic_auth_username` or `auth_wo_version` changes.
 - `basic_auth_password_wo` (String, Sensitive, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only basic auth password, sent like `authorization_header_wo`.
 - `basic_auth_username` (String) Username for `auth_mode = "basic"`.
-- `check_domain_expiry_enabled` (Boolean) Domain expiry check. Unset: the package default. The package may switch it off; a full update switches it off on heartbeat monitors.
+- `check_domain_expiry_enabled` (Boolean) Domain expiry. Deprecated in the API: starts no check and no alert, only a registered `uptimeify_customer_domain` is checked for expiry. Unset: the package default. The package may switch it off; a full update switches it off on heartbeat monitors.
 - `check_expected_response_enabled` (Boolean) Compare the response body with `expected_response_value`. Defaults to `false`.
 - `check_https_redirect_enabled` (Boolean) HTTP to HTTPS redirect check. Unset: the package default. The package may switch it off; a full update switches it off on heartbeat monitors.
 - `check_interval` (Number) Minutes between checks; at least the package minimum, at most 1440 (43200 for heartbeat). Defaults to `30`.
@@ -117,8 +117,8 @@ resource "uptimeify_website" "failover_never_runs" {
 - `cookie_handling` (String) `none` or `jar` (keep cookies across redirects). Defaults to `none`.
 - `custom_headers_wo` (Attributes List, [Write-only](https://developer.hashicorp.com/terraform/language/resources/ephemeral#write-only-arguments)) Write-only request headers. Names and values are stored encrypted and never returned (see `has_custom_headers`). Sent with create and whenever `custom_headers_wo_version` changes; an empty or removed list then clears them. (see [below for nested schema](#nestedatt--custom_headers_wo))
 - `custom_headers_wo_version` (Number) Change to resend `custom_headers_wo`.
-- `domain_expiry_error_days` (Number) Error this many days before domain expiry. Defaults to `7`.
-- `domain_expiry_notice_days` (Number) Warn this many days before domain expiry. Defaults to `30`.
+- `domain_expiry_error_days` (Number) Days before domain expiry for the error. Deprecated in the API: starts no check and no alert, only a registered `uptimeify_customer_domain` is checked for expiry. Defaults to `7`.
+- `domain_expiry_notice_days` (Number) Days before domain expiry for the notice. Deprecated in the API: starts no check and no alert, only a registered `uptimeify_customer_domain` is checked for expiry. Defaults to `30`.
 - `expected_response_json_path` (String)
 - `expected_response_match_type` (String) `contains`, `equals` or `json_path_equals` (needs `expected_response_json_path`). Defaults to `contains`.
 - `expected_response_value` (String)
